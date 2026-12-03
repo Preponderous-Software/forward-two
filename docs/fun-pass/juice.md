@@ -97,7 +97,7 @@ Shared hubs touched (small hooks only):
 ## Screenshots
 
 Headless stills (small world, `?drive=1`) in `docs/playtests/0.3.0/juice/`:
-`start.png`, `paddle.png` (blade spray), `rapid.png` (bow bursts in Tarn
-Steps), `drop.png` (plume + camera kick), `medal.png` (gold confetti),
-`dusk.png` (19:36, sky bounce and dimmed river). The shelves across the
+`start.jpg`, `paddle.jpg` (blade spray), `rapid.jpg` (bow bursts in Tarn
+Steps), `drop.jpg` (plume + camera kick), `medal.jpg` (gold confetti),
+`dusk.jpg` (19:36, sky bounce and dimmed river). The shelves across the
 channel in the rapid stills are the known world-gen gap above.

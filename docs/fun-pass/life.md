@@ -102,12 +102,12 @@ A new optional `life` field:
 ## Stills
 
 `docs/playtests/0.3.0/life/`:
-- `rain-fork.png`: rain at Meadow Fork, with a keeper bark and the pennant.
-- `pennant-npc.png`: the Meadow Fork pennant on the raft, Maud's forecast, and a
+- `rain-fork.jpg`: rain at Meadow Fork, with a keeper bark and the pennant.
+- `pennant-npc.jpg`: the Meadow Fork pennant on the raft, Maud's forecast, and a
   passing paddler at the right edge.
-- `keeper-ashore.png`: Maud's line seen from the walker (the camera is placed
+- `keeper-ashore.jpg`: Maud's line seen from the walker (the camera is placed
   badly).
-- `dusk-lanterns-folk.png`: dusk at a camp.
-- `fog-lake.png`: morning fog at Mirror Dock, with Pim's forecast.
-- `wind-sea.png`: whitecaps off Saltmouth.
+- `dusk-lanterns-folk.jpg`: dusk at a camp.
+- `fog-lake.jpg`: morning fog at Mirror Dock, with Pim's forecast.
+- `wind-sea.jpg`: whitecaps off Saltmouth.
 - Keepers are drawn whenever the camera is within 400 m, eight meshes in all.
