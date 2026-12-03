@@ -146,7 +146,7 @@ export class Caller {
     const cls = rapid ? rapid.cls : 0;
     this.interval = cls ? 60 / BPM[cls] : 1;
     // Schedule calls for features ahead, at the next free beat.
-    if (rapid && !boat.swimming && hit) {
+    if (rapid && !boat.swimming && !boat.capsized && hit) {
       const down = (boat.vx * hit.sample.tx + boat.vz * hit.sample.tz);
       const list = this.byRiver.get(ri) || [];
       const lastTime = this.calls.length ? this.calls[this.calls.length - 1].time : now;

@@ -95,6 +95,8 @@ export class Game {
     const { Races } = await import("./races.js");
     this.races = new Races(this);
     this.races.build();
+    const { River } = await import("./river.js");
+    this.river = new River(this);   // play waves, combat roll, rapid stamps
     const { Progress } = await import("./progress.js");
     this.progress = new Progress(this);
     const { Others } = await import("../net/others.js");
@@ -173,6 +175,7 @@ export class Game {
   playerStroke(kind) {
     const now = this.time;
     if (this.paused || this.walker?.active) return;
+    if (this.river?.stroke(kind)) return;
     const verdict = this.caller.judge(kind, now);
     let power = 1;
     if (verdict) {
@@ -223,7 +226,8 @@ export class Game {
     if (b.stability <= 0 && !b.swimming) this.flip();
   }
 
-  flip() {
+  flip(force = false) {
+    if (!force && this.river?.offerRoll()) return;   // a combat roll first (game/river.js)
     const b = this.boat;
     b.swimming = true; b.flips++;
     this.caller.startSwim(this.time);
@@ -323,6 +327,7 @@ export class Game {
       if (e.type === "drop") { this.hud.flash(`Drop! ${e.height.toFixed(0)} m`); this.audio?.splash(1); this.journal.onDrop(e.height); }
     }
     for (const e of (b.moored ? [] : this.caller.update(this.time, b))) {
+      this.river?.onCaller(e);
       if (e.type === "enter") { this.hud.rapid(e.rapid); this.audio?.rapid(e.rapid); }
       if (e.type === "leave") { this.hud.rapidDone(e.rapid, e.stats); this.journal.onRapid(e.rapid, e.stats, b); }
       if (e.type === "call") this.audio?.call(e.call, e.time - this.time);
@@ -341,7 +346,7 @@ export class Game {
     // Flow burst.
     if (this.caller.flow >= 1 && !this.flowBurst) { this.flowBurst = true; this.hud.flash("In the line!"); this.journal.onFlow(); }
     if (this.caller.flow < 0.6) this.flowBurst = false;
-    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach]) s?.tick?.(dt);
+    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach, this.river]) s?.tick?.(dt);
   }
 
   washAshore() {
@@ -419,7 +424,7 @@ export class Game {
     surfDraw(R, this.surf, this.kit.cam.tx, this.kit.cam.tz, this.time);
     this.bridge.transform(this.cloudSlot, driftClouds(this.time, this.cloudMat ||= new Float32Array(16)));
     this.walker.draw();
-    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach]) s?.draw?.(R, this.labelText, dt);
+    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach, this.river]) s?.draw?.(R, this.labelText, dt);
     this.flowWater(dt);
     this.camera(dt);
     this.bridge.rows("_f2_items", R.items.view(), 10);
