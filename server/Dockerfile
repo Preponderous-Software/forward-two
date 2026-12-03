@@ -8,6 +8,8 @@ WORKDIR /app
 COPY package.json ./
 COPY server/ ./server/
 COPY web/src/net/ghost.js ./web/src/net/ghost.js
+# The play-stats schema (POST /api/river-log) is shared with the game.
+COPY web/src/net/insight-schema.js ./web/src/net/insight-schema.js
 # The race courses' gates are rebuilt from the world seed (rivers only).
 COPY web/src/world/ ./web/src/world/
 COPY web/src/game/courses.js ./web/src/game/courses.js
