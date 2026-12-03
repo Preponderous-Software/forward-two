@@ -196,9 +196,16 @@ export class Errands {
     this.complete(a);
   }
 
+  // Riding the shuttle with an errand on: it still pays, but goodwill is for paddling.
+  onShuttle() {
+    const a = this.active; if (!a || a.shuttled) return;
+    a.shuttled = true;
+    this.game.hud?.toast?.("The keeper will hear you took the truck: no star for this errand.", 4);
+  }
+
   complete(a) {
     const g = this.game, before = this.stars(a.from);
-    this.rep[a.from] = addStar(before);
+    this.rep[a.from] = a.shuttled ? before : addStar(before);
     this.done++;
     this.active = null;
     if (a.kind === "escort") g.folk?.endEscort?.();

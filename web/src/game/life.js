@@ -62,7 +62,7 @@ export class Life {
     this.game.save?.soon?.();
   }
 
-  onShuttle() { this.folk.onShuttle(); }
+  onShuttle() { this.folk.onShuttle(); this.errands.onShuttle(); }
 
   tick(dt) {
     this.weather.tick(dt);
@@ -88,9 +88,12 @@ export class Life {
     if (this.pennantSlot != null) { B.removeMesh(this.pennantSlot); this.pennantSlot = null; }
     if (!camp) return;
     const b = new MeshBuilder();
-    b.frustum(0, 0, 0, 0.03, 0.02, 1.9, 5, [0.85, 0.85, 0.82]);
-    b.poly2([[0, 1.85, 0], [0, 1.35, 0], [-0.95, 1.62, 0]], camp.flag || [1, 1, 1]);
-    b.poly2([[0, 1.35, 0], [0, 1.85, 0], [-0.95, 1.62, 0]], camp.flag || [1, 1, 1]);
+    // A tall whip pole with a white hoist and a swallow-tailed pennant in the camp's colour.
+    const col = camp.flag || [1, 1, 1], W = [0.96, 0.95, 0.9];
+    b.frustum(0, 0, 0, 0.04, 0.025, 2.9, 5, [0.85, 0.85, 0.82]);
+    for (const [p, c] of [[[[0, 2.85, 0], [0, 2.15, 0], [-0.3, 2.2, 0], [-0.3, 2.8, 0]], W], [[[-0.3, 2.8, 0], [-0.3, 2.2, 0], [-1.5, 2.35, 0], [-1.15, 2.5, 0], [-1.5, 2.66, 0]], col]]) {
+      b.poly2(p, c);
+    }
     this.pennantSlot = B.mesh(b.build());
   }
 

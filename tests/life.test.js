@@ -287,3 +287,17 @@ test("a saved errand missing what it needs is dropped rather than left to throw"
   assert.equal(normalizeErrands({ active: { kind: "lost", from: "fork", to: "arch", item: "a hat", pay: 20, spot: { x: "1" } } }).active, null);
   assert.ok(normalizeErrands({ active: { kind: "dusk", from: "fork", to: "ferry", pay: 30, dueAt: 3.8 } }).active);
 });
+
+test("an errand finished by shuttle pays but earns no star", () => {
+  const g = fakeGame(), E = g.errands;
+  let e = null, camp = null;
+  for (let d = 0; d < 40 && !e; d++) for (const c of places.camps) { g.dayCount = d; const x = E.board(c).find((q) => q.kind === "dusk"); if (x && !e) { e = x; camp = c; } }
+  g.clock = 8 / 24;
+  assert.ok(E.take(e));
+  const pay = g.journal.pay;
+  g.life.onShuttle();
+  const d = E.dest(); g.boat.x = d.x; g.boat.z = d.z; E.tick(0.1);
+  assert.equal(E.active, null);
+  assert.equal(E.stars(camp.id), 0);
+  assert.equal(g.journal.pay, pay + e.pay);
+});

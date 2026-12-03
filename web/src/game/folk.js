@@ -91,7 +91,7 @@ export class Folk {
 
   keeperAt(campId) { return this.keepers.find((k) => k.camp.id === campId) || null; }
 
-  say(x, y, z, text, secs = 5) { this.says = this.says.filter((s) => s.until > this.game.time); this.says.push({ x, y, z, text, until: this.game.time + secs }); }
+  say(x, y, z, text, secs = 5) { this.says = this.says.filter((s) => s.until > this.game.time && Math.hypot(s.x - x, s.z - z) > 3); this.says.push({ x, y, z, text, until: this.game.time + secs }); }
 
   tick(dt) {
     const g = this.game, p = g.pos(), w = g.weather;

@@ -153,12 +153,18 @@ export class Weather {
     if (rain > 0.02) {
       const N = Math.round((60 + 80 * lvl) * rain), box = 34;
       if (!this.drops) { const rnd = mulberry32(77); this.drops = Array.from({ length: 260 }, () => [rnd(), rnd(), rnd()]); }
-      const shade = 0.85 - night * 0.5;
+      const shade = 0.9 - night * 0.5;
       for (let k = 0; k < N; k++) {
         const [u, v, p] = this.drops[k];
         const x = cam.tx + (u - 0.5) * box * 2, z = cam.tz + (v - 0.5) * box * 2;
         const fall = (t * 1.6 + p) % 1, y = cam.ty + 16 - fall * 22;
-        for (let s = 0; s < 3; s++) R.points.push(x, y + s * 0.35, z, 1.5, 0.045, shade * 0.8, shade * 0.88, shade, 0.5 * rain * (1 - s * 0.25), 0);
+        for (let s = 0; s < 5; s++) R.points.push(x, y + s * 0.22, z, 2.5, 0.05, shade * 0.82, shade * 0.88, shade, 0.65 * rain * (1 - s * 0.15), 0);
+      }
+      // A low grey deck over the sky.
+      const deck = this.overcast();
+      for (let k = 0; k < 28; k++) {
+        const a = k * 2.399, r = 120 + (k * 53.3) % 260;
+        R.points.push(cam.tx + Math.cos(a) * r, cam.ty + 70 + (k % 4) * 18, cam.tz + Math.sin(a) * r, 200, 90, 0.55 - night * 0.4, 0.57 - night * 0.4, 0.6 - night * 0.4, 0.45 * deck, POINT_SOFT);
       }
       const b = g.boat;
       for (let k = 0; k < Math.round(30 * rain); k++) {
@@ -176,24 +182,27 @@ export class Weather {
     const fog = this.local.fog;
     if (fog > 0.02) {
       const L = w.lake, base = L ? L.level : cam.ty - 2;
-      for (let k = 0; k < 46; k++) {
-        const a = k * 2.399 + t * 0.01, r = 10 + (k * 37.7) % 150;
+      const tone = 0.86 - night * 0.6;
+      for (let k = 0; k < 110; k++) {
+        const nearBank = k < 40, a = k * 2.399 + t * 0.01;
+        const r = nearBank ? 8 + (k * 13.7) % 55 : 70 + (k * 37.7) % 170;
         const x = cam.tx + Math.cos(a) * r + Math.sin(t * 0.05 + k) * 6, z = cam.tz + Math.sin(a) * r;
-        const tone = 0.86 - night * 0.6;
-        R.points.push(x, base + 1.5 + (k % 5) * 1.6, z, 60, 9 + (k % 7) * 3, tone, tone + 0.02, tone + 0.04, 0.16 * fog, POINT_SOFT);
+        // Near wisps stay thin; the far banks build a wall that hides the far shore.
+        R.points.push(x, base + 1 + (k % 5) * (nearBank ? 0.8 : 4), z, nearBank ? 80 : 220, nearBank ? 7 + (k % 5) * 2 : 40 + (k % 7) * 6, tone, tone + 0.02, tone + 0.04, (nearBank ? 0.22 : 0.62) * fog, POINT_SOFT);
       }
     }
     // Wind: whitecaps and spindrift on open water, blowing downwind.
     const wind = this.local.wind;
     if (wind > 0.05) {
       const b = g.boat, gu = gust(t), dir = this.plan.windDir, dx = Math.cos(dir), dz = Math.sin(dir);
-      for (let k = 0; k < 40; k++) {
+      for (let k = 0; k < 70; k++) {
         const h = Math.sin(k * 12.9898) * 43758.5453, r = h - Math.floor(h);
         const life = (t * (0.35 + r * 0.3) + r * 5) % 1;
         const ox = (r - 0.5) * 70, oz = (((h * 7) % 1 + 1) % 1 - 0.5) * 70;
         const x = b.x + ox + dx * life * 8, z = b.z + oz + dz * life * 8, wl = waterAt(w, x, z);
         if (Number.isNaN(wl)) continue;
-        R.points.push(x, wl + 0.1 + life * 0.5 * gu, z, 4, 0.25 + gu * 0.35, 0.95, 0.97, 1, 0.55 * wind * gu * Math.sin(life * Math.PI), POINT_SOFT);
+        R.points.push(x, wl + 0.1 + life * 0.5 * gu, z, 5, 0.35 + gu * 0.5, 0.95, 0.97, 1, 0.8 * wind * gu * Math.sin(life * Math.PI), POINT_SOFT);
+        if (k % 3 === 0) R.points.push(x - dx * 0.8, wl + 0.06, z - dz * 0.8, 4, 0.6 + gu * 0.6, 0.92, 0.96, 1, 0.45 * wind * gu, POINT_SOFT);
       }
     }
   }
