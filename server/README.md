@@ -15,6 +15,13 @@ Behind a reverse proxy, set `F2_TRUST_PROXY=1` so the per-address limits (ghost
 posts, live connections) use the last address in `X-Forwarded-For`; without it
 every player shares the proxy's address.
 
+Play stats (see `docs/insight.md`): accepted events go to
+`<data>/events/events-YYYY-MM-DD.jsonl`. To also report each session start
+(version and random install id only) to a trace server, set both
+`F2_TRACE_URL` (for example `https://trace.danielstephenson.dev`) and
+`F2_TRACE_KEY` (the program's write key, minted on the trace box; the browser
+never sees it). Unset, nothing is forwarded.
+
 The game finds the service from `<meta name="f2-server" content="...">` in
 `web/index.html`, or from `?server=` in the page URL. Either can be a ws(s) URL
 (`wss://host/ws`) or an http(s) base (`https://host`), and the client works
@@ -31,6 +38,8 @@ kept in localStorage.
 | `rooms.js` | `Hub`: rooms, relay, emotes, group races, clock sync, rate limits |
 | `ghosts.js` | `GhostStore`: top 20 per course, atomic JSON files |
 | `validate.js` | name, colour, state, course and room checks |
+| `events.js` | play stats: batch checks, daily JSONL log, optional trace forwarding |
+| `../web/src/net/insight-schema.js` | the play-stats schema, shared with the browser |
 | `../web/src/net/ghost.js` | the ghost codec, shared with the browser |
 
 ## HTTP
@@ -40,6 +49,7 @@ kept in localStorage.
 | `GET /healthz` | `200 {ok, rooms, players}` |
 | `POST /api/ghosts/<course>` | body `{name, ms, ghost}`. `201 {ok, rank, board}` when ranked, `200 {ok, rank:null}` when not. `400` for a bad course or time, `413` when too large, `422` for an implausible ghost, `429` above 12 posts a minute per IP |
 | `GET /api/ghosts/<course>?n=5` | `{course, ghosts:[{rank, name, ms, at, ghost}]}`, top N (1 to 20) |
+| `POST /api/river-log` (or `/api/events`) | play stats: body `{v:1, install, session, version, events:[...]}`, any content type (the game sends `text/plain`, so no preflight). `202 {ok, accepted, dropped}`; bad events are dropped, a bad envelope is `400`, over 16 KB `413`, more than 20 batches a minute per IP `429`. A request with `DNT: 1` or `Sec-GPC: 1` is answered `204` and not kept. The address is never stored. |
 | `GET /api/board/<course>` | `{course, board:[{rank, name, ms, at}]}`, top 20 without ghost bodies |
 
 Course ids match `[a-z0-9-]{1,40}`. Every `/api` answer allows any origin (CORS).
