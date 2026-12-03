@@ -93,3 +93,11 @@ Shared hubs touched (small hooks only):
   where the guide's beat is in game time, so slowing time would knock calls
   off the beat. The kick, shake and plume carry the impact instead.
 - The kit has no FOV control, so "FOV kick" is a camera-distance punch.
+
+## Screenshots
+
+Headless stills (small world, `?drive=1`) in `docs/playtests/0.3.0/juice/`:
+`start.png`, `paddle.png` (blade spray), `rapid.png` (bow bursts in Tarn
+Steps), `drop.png` (plume + camera kick), `medal.png` (gold confetti),
+`dusk.png` (19:36, sky bounce and dimmed river). The shelves across the
+channel in the rapid stills are the known world-gen gap above.
