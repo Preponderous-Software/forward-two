@@ -21,9 +21,9 @@ export function bindSettings(root, g, rerender) {
   const vol = $("#m-vol");
   if (vol) {
     vol.oninput = () => { j.set("volume", vol.value / 100); $("#m-vol-v").textContent = `${vol.value}%`; };
-    vol.onchange = () => g.audio?.sfx?.("click");
+    vol.onchange = () => g.audio?.play?.("click");
   }
   const motion = $("#m-motion"), invert = $("#m-invert");
-  if (motion) motion.onclick = () => { j.set("reduceMotion", !j.settings.reduceMotion); g.audio?.sfx?.("click"); rerender?.(); };
-  if (invert) invert.onclick = () => { j.set("invertY", !j.settings.invertY); g.audio?.sfx?.("click"); rerender?.(); };
+  if (motion) motion.onclick = () => { j.set("reduceMotion", !j.settings.reduceMotion); g.audio?.play?.("click"); rerender?.(); };
+  if (invert) invert.onclick = () => { j.set("invertY", !j.settings.invertY); g.audio?.play?.("click"); rerender?.(); };
 }

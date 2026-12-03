@@ -103,7 +103,7 @@ export class Audio {
   // A named one-shot from audio/sfx.js (toast, click, discover, feat, unlock,
   // medal-gold/silver/bronze, rank, thud, gull). The same sound at most every
   // 80 ms, so a burst of toasts is one chime.
-  sfx(name, k = 1) {
+  play(name, k = 1) {
     const f = SFX[name];
     if (!f || !this._ok()) return;
     try {
@@ -248,7 +248,7 @@ export class Audio {
     // Gulls over the sea and the delta, by day.
     if (night < 0.4 && (b.y || 0) < 1.5 && !b.current?.hit) {
       this.gullT -= dt;
-      if (this.gullT <= 0) { this.sfx("gull", Math.random()); this.gullT = 4 + Math.random() * 9; }
+      if (this.gullT <= 0) { this.play("gull", Math.random()); this.gullT = 4 + Math.random() * 9; }
     }
 
     // Metronome tick on each beat while in a rapid.

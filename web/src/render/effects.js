@@ -161,7 +161,9 @@ export class WaterTextures {
   }
 
   update(dt, night, warm) {
-    const day = [lerp(1.22, 1.25, warm * 0.8), lerp(1.24, 0.98, warm * 0.8), lerp(1.22, 0.78, warm * 0.8)];
+    // Low sun: the water reflects a dimmer, rosier valley (it glowed mint against shaded banks).
+    const dim = 1 - 0.28 * warm * warm;
+    const day = [lerp(1.22, 1.25, warm * 0.8) * dim, lerp(1.24, 0.98, warm * 0.8) * dim * (1 - 0.06 * warm), lerp(1.22, 0.78, warm * 0.8) * dim];
     const tint = [lerp(day[0], 0.42, night), lerp(day[1], 0.58, night), lerp(day[2], 1.0, night)];
     const ct = [lerp(1, 0.2, night), lerp(lerp(1, 0.8, warm), 0.23, night), lerp(lerp(1, 0.68, warm), 0.32, night)];
     if (!this.cloudTint || Math.abs(this.cloudTint[0] - ct[0]) + Math.abs(this.cloudTint[2] - ct[2]) > 0.01) {

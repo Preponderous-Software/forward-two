@@ -142,7 +142,7 @@ test("roarAhead picks the next rapid down the boat's own river", () => {
   assert.equal(a.roarAhead(g, { current: null }), 0);
 });
 
-test("every sfx recipe plays against a stub audio graph without throwing; sfx is a no-op with no context", () => {
+test("every sfx recipe plays against a stub audio graph without throwing; play is a no-op with no context and survives the sfx bus", () => {
   const param = () => ({ setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} });
   const calls = [];
   const stub = { ambBus: {}, _tone(t, f) { calls.push(f); return { frequency: param() }; }, _noise() { return { frequency: param() }; } };
@@ -150,8 +150,10 @@ test("every sfx recipe plays against a stub audio graph without throwing; sfx is
   assert.ok(calls.length > SFX_NAMES.length);
   assert.ok(calls.every((f) => f > 20 && f < 20000));
   const a = new Audio({});
-  assert.doesNotThrow(() => a.sfx("medal-gold"));
-  assert.doesNotThrow(() => a.sfx("nope"));
+  assert.doesNotThrow(() => a.play("medal-gold"));
+  assert.doesNotThrow(() => a.play("nope"));
+  a.sfx = { gain: {} };   // build() makes this.sfx the effects bus: the one-shot method must not share its name
+  assert.equal(typeof a.play, "function");
   a.setVolume(3); assert.equal(a._vol, 1);
   a.setVolume(-1); assert.equal(a._vol, 0);
 });
@@ -167,7 +169,7 @@ test("Juice reacts to hits, drops and waves without touching the sim, and reduce
     detailLevel: 2, world: { n: 4, cell: 10, water: new Float32Array(16).fill(0) }, paused: false,
     boat: { x: 10, z: 10, y: 0, vx: 2, vz: 0, heading: 0, spec: { len: 4 } },
     featureIdx: { near: () => feats },
-    audio: { sfx: (n) => sounds.push(n), splash: () => sounds.push("splash") },
+    audio: { play: (n) => sounds.push(n), splash: () => sounds.push("splash") },
     camState: {}, hud: { panels: {} },
   };
   g.pos = () => g.boat;

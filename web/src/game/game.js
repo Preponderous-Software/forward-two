@@ -386,7 +386,7 @@ export class Game {
       1 + 0.04 * warm - 0.12 * night, 1 - 0.06 * warm - 0.05 * night, 1 - 0.2 * warm + 0.04 * night,
       // Moonlight: enough lift that banks, rocks and wakes stay readable at night.
       // Dusk: a rose-lavender sky bounce, so valleys in the low sun's shadow stay readable.
-      0.15 * night + 0.01 + 0.07 * dusk, 0.19 * night + 0.012 + 0.045 * dusk, 0.31 * night + 0.02 + 0.06 * dusk,
+      0.15 * night + 0.01 + 0.15 * dusk, 0.19 * night + 0.012 + 0.1 * dusk, 0.31 * night + 0.02 + 0.13 * dusk,
       1 + dusk * 0.08, 1, 1 - warm * 0.38, 1 - warm * 0.75,
     ]));
     // Boat and crew: the rig paddles with the strokes, leans and bobs.

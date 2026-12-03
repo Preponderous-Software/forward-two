@@ -43,7 +43,7 @@ export function splashOpts(size, dir = null) {
   const s = Math.min(2, Math.max(0.05, size));
   return {
     n: Math.round(4 + s * 26), speed: 0.7 + s * 2.2, up: 1.3 + s * 3.2, spread: 0.15 + s * 0.6,
-    size: 0.1 + s * 0.13, life: 0.5 + s * 0.45, alpha: 0.85, dir, px: 3,
+    size: 0.18 + s * 0.3, life: 0.5 + s * 0.45, alpha: 0.9, dir, px: 4,
   };
 }
 
@@ -95,8 +95,8 @@ export class Juice {
     const px = x ?? b.x, pz = z ?? b.z, py = (b.y || 0) + 1.6;
     const colours = MEDAL_COLOURS[kind] || MEDAL_COLOURS.feat;
     const big = kind === "gold" || kind === "feat" ? 1 : 0.7;
-    this.particles.burst(px, py, pz, { n: Math.round(70 * big), speed: 3.2, up: 6.5, spread: 0.5, size: 0.16, px: 4, life: 2.6, gravity: 3.2, drag: 1.6, alpha: 1, colours, floor: false });
-    g.audio?.sfx?.(kind === "find" ? "discover" : kind === "feat" ? "feat" : "medal-" + kind);
+    this.particles.burst(px, py, pz, { n: Math.round(70 * big), speed: 3.2, up: 6.5, spread: 0.5, size: 0.3, px: 5, life: 2.6, gravity: 3.2, drag: 1.6, alpha: 1, colours, floor: false });
+    g.audio?.play?.(kind === "find" ? "discover" : kind === "feat" ? "feat" : "medal-" + kind);
   }
 
   // ---------- game events (one call each from game.js) ----------
@@ -105,7 +105,7 @@ export class Juice {
   onDrop(height) {
     const b = this.game.boat, k = Math.min(1, height / 4);
     this.splash(b.x, b.y + 0.2, b.z, 1.2 + k * 0.8);
-    this.particles.burst(b.x, b.y + 0.1, b.z, { n: 30, speed: 4.5, up: 1.2, spread: 1.2, size: 0.3, life: 0.9, alpha: 0.7 });
+    this.particles.burst(b.x, b.y + 0.1, b.z, { n: 30, speed: 4.5, up: 1.2, spread: 1.2, size: 0.65, life: 0.9, alpha: 0.75 });
     this.kick(0.45 + k * 0.5); this.shake(0.35 + k * 0.4);
   }
 
@@ -117,7 +117,7 @@ export class Juice {
     const bx = b.x + Math.cos(b.heading) * L * 0.45, bz = b.z + Math.sin(b.heading) * L * 0.45;
     this.splash(bx, b.y + 0.3, bz, 0.5 + Math.min(1, amount * 4));
     this.shake(Math.min(0.8, 0.2 + amount * 2.5));
-    this.game.audio?.sfx?.("thud", Math.min(1, amount * 4));
+    this.game.audio?.play?.("thud", Math.min(1, amount * 4));
   }
 
   onFlip() {

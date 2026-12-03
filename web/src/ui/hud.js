@@ -91,7 +91,7 @@ export class Hud {
   }
 
   showCard(html, sound = null) {
-    if (sound) this.game.audio?.sfx?.(sound);
+    if (sound) this.game.audio?.play?.(sound);
     const el = document.createElement("div");
     el.className = "cardpop"; el.innerHTML = html;
     this.root.appendChild(el);
@@ -103,7 +103,7 @@ export class Hud {
   toast(text, secs = 3.2) {
     const el = document.createElement("div");
     el.className = "toast"; el.textContent = text;
-    this.game.audio?.sfx?.("toast");
+    this.game.audio?.play?.("toast");
     this.$("h-toasts").appendChild(el);
     setTimeout(() => el.classList.add("out"), secs * 1000);
     setTimeout(() => el.remove(), secs * 1000 + 600);
