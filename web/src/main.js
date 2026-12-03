@@ -6,8 +6,10 @@ import { assembleWorld, generateWorld } from "./world/terrain.js";
 import { Game } from "./game/game.js";
 import { readHints, pickTier, readPerf, clearSlow, forestDensity } from "./game/perf.js";
 import { showError, errorWithCode } from "./ui/errors.js";
+import { insight } from "./game/insight/insight.js";
 
 const q = new URLSearchParams(location.search);
+try { insight.boot(q); } catch (_) { /* play stats are never in the way */ }
 
 // The world in a worker; on the main thread if the worker cannot start or
 // fails (some browsers block module workers), so a worker problem costs a
@@ -84,6 +86,7 @@ async function boot() {
   perf.initMs = performance.now() - ti;
   StrataLoader.done();
   game.start();
+  try { insight.attach(game); } catch (_) { /* play stats are never in the way */ }
   perf.bootMs = performance.now() - t0;
   window.__f2 = game;
   if (q.get("perf") === "1") {

@@ -5,6 +5,7 @@ import { CAMPS, LANDMARKS } from "../game/places.js";
 import { BOATS } from "../sim/boat.js";
 import { fmt } from "../game/races.js";
 import { ART, badge, placeBadge } from "./badges.js";
+import { statsRow, wireStats } from "../game/insight/menu.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -86,6 +87,7 @@ export class MenuPanel extends Panel {
         <button class="btn ghost" id="m-snd">Sound: ${g.audio?.muted ? "off" : "on"}</button>
         <button class="btn ghost" id="m-q">Quality: ${["low", "medium", "high"][g.kit.quality]}</button>
       </div>
+      ${statsRow()}
       <h3>Game</h3>
       <div class="row"><button class="btn ghost" id="m-save">Save now</button><button class="btn ghost" id="m-new">New game…</button><a class="btn ghost" href="https://github.com/Preponderous-Software/forward-two" target="_blank" rel="noopener">About</a></div>
       <p class="small">Forward Two is the sequel to <a href="https://github.com/McElyea/forward-one" target="_blank" rel="noopener" style="color:inherit">Forward One</a> by Jon McElyea. Built on Strata. MIT licensed.</p></div>`;
@@ -98,6 +100,7 @@ export class MenuPanel extends Panel {
     $("#m-cam").onclick = () => { g.freeCamera = !g.freeCamera; this.render(); };
     $("#m-snd").onclick = () => { g.audio?.setMuted?.(!g.audio.muted); this.render(); };
     $("#m-q").onclick = () => { g.kit.setQuality((g.kit.quality + 1) % 3); this.render(); };
+    wireStats(this.el, () => this.render());
     $("#m-save").onclick = () => { g.save.write(); g.hud.toast("Saved."); };
     $("#m-new").onclick = () => { if (confirm("Start over? Your journal and pay will be lost.")) { if (g.save.wipe() === false) { g.hud.toast(g.save.readOnly === "newer" ? "This save is from a newer version of the game; open it there. Nothing was changed." : g.save.readOnly === "other-world" ? "The save here belongs to another world, so nothing was changed." : "Couldn't keep a copy of your save (storage full), so nothing was changed.", 5); return; } location.search = "?new=1"; } };
   }
