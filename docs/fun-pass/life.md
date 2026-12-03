@@ -41,7 +41,9 @@ Session: Almanack. Branch `fun/life`.
    - *dusk*: get word to a place before 19:30. Only offered before 15:00.
    - *light*: offered after dark at camps near the sea. Take lamp oil to Saltmouth
      Light before midnight. When you arrive, the lamp flares.
-   Each errand pays a little and earns one star of camp goodwill (up to 5). The
+   Each errand pays a little and earns one star of camp goodwill (up to 5). If you
+   ride the shuttle truck while an errand is active, it still pays but earns no
+   star. The
    stars show as gold lights over the camp's landing arch. At 3 stars the keeper
    gives you the camp's **pennant**, which flies from your boat's stern and
    streams in the wind. You can switch pennants or take yours down on any errand
@@ -93,4 +95,19 @@ A new optional `life` field:
   rocks in rapids. They do not spawn in class III+ water.
 - The escort companion can cut a corner across land; it snaps back to your
   wake.
+- The engine draws the sky itself, so rain cannot grey it. Rain dims the sun and
+  turns the clouds and water grey instead; the soft grey "deck" points barely
+  show in the headless stills.
+
+## Stills
+
+`docs/playtests/0.3.0/life/`:
+- `rain-fork.png`: rain at Meadow Fork, with a keeper bark and the pennant.
+- `pennant-npc.png`: the Meadow Fork pennant on the raft, Maud's forecast, and a
+  passing paddler at the right edge.
+- `keeper-ashore.png`: Maud's line seen from the walker (the camera is placed
+  badly).
+- `dusk-lanterns-folk.png`: dusk at a camp.
+- `fog-lake.png`: morning fog at Mirror Dock, with Pim's forecast.
+- `wind-sea.png`: whitecaps off Saltmouth.
 - Keepers are drawn whenever the camera is within 400 m, eight meshes in all.
