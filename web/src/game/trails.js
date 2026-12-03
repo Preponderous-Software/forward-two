@@ -204,8 +204,10 @@ export class Trails {
       j?.earn(15, null);
       g.hud.card(`${this.badge("summit", true, "#ff9a3c")}<div class="kicker">Lookout</div><b>${l.name}</b><span>The whole valley below. Add a stone to the cairn.</span>`);
       // Places in view are found from up here.
-      const seen = [...(g.places?.camps || []), ...(g.places?.landmarks || [])].filter((p) => Math.hypot(p.x - l.summit.x, p.z - l.summit.z) < 1100 && !j?.has(p.id));
+      const seen = [...(g.places?.camps || []), ...(g.places?.landmarks || [])].filter((p) => Math.hypot(p.x - l.summit.x, p.z - l.summit.z) < 1400 && !j?.has(p.id));
       seen.slice(0, 3).forEach((p, k) => setTimeout(() => j?.discover(p), 1600 + k * 400));
+      const more = seen.slice(3);
+      if (more.length) setTimeout(() => { for (const p of more) j?.found.add(p.id); g.hud.toast(`${more.length} more place${more.length > 1 ? "s" : ""} marked on your map from up here.`, 4); g.save?.soon(); }, 2600);
     }
   }
 
@@ -236,6 +238,10 @@ export class Trails {
     cam.dist = lerp(cam.dist, 7.5 + e * 38, clamp(dt * 2.5, 0, 1));
     cam.pitch = lerp(cam.pitch, 0.18 + e * 0.12, clamp(dt * 2, 0, 1));
     cam.yaw = r.yaw0 + (u * (2 - u)) * 1.0;   // a slow pan across the view, easing out
+    // Keep the eye out of the hillside.
+    const w = this.game.world, cp = Math.cos(cam.pitch), ex = cam.tx + cam.dist * cp * Math.cos(cam.yaw), ez = cam.tz + cam.dist * cp * Math.sin(cam.yaw);
+    const ground = heightAt(w, clamp(ex, 0, w.size), clamp(ez, 0, w.size)) + 2;
+    if (cam.ty + cam.dist * Math.sin(cam.pitch) < ground) cam.pitch = Math.min(1.2, Math.asin(clamp((ground - cam.ty) / cam.dist, -1, 1)));
   }
 
   // ---------------------------------------------------------------- wildlife
@@ -368,8 +374,8 @@ export class Trails {
         for (const p of [...(g.places?.camps || []), ...(g.places?.landmarks || [])]) {
           const d = Math.hypot(p.x - l.summit.x, p.z - l.summit.z);
           if (d < 260 || d > 2400) continue;
-          const known = g.journal?.has(p.id);
-          label(p.x, (p.y || p.level) + 14, p.z, 15, p.kind ? [0.86, 0.95, 1] : [1, 0.85, 0.55], fade, `${known ? p.name : "?"} · ${d < 1000 ? Math.round(d / 10) * 10 + " m" : (d / 1000).toFixed(1) + " km"}`);
+          if (!g.journal?.has(p.id)) continue;   // (the label font has no middle dot)
+          label(p.x, (p.y || p.level) + 14, p.z, 15, p.kind ? [0.86, 0.95, 1] : [1, 0.85, 0.55], fade, `${p.name} - ${d < 1000 ? Math.round(d / 10) * 10 + " m" : (d / 1000).toFixed(1) + " km"}`);
         }
       }
     }

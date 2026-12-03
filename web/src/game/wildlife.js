@@ -24,7 +24,7 @@ export function placeWildlife(world, seed = 1) {
   const dry = (x, z) => x > 4 && z > 4 && x < world.size - 4 && z < world.size - 4 && Number.isNaN(waterAt(world, x, z));
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
   const all = world.rivers.flatMap((r) => r.samples.map((p) => ({ p, r })));
-  const calm = all.filter(({ p }) => p.cls <= 1 && p.width > 6);
+  const calm = all.filter(({ p }) => p.cls <= 1 && p.width > 6 && p.width < 40 && !(world.lake?.inside?.(p.x, p.z)));
   const near = (x, z, d) => out.some((a) => Math.hypot(a.x - x, a.z - z) < d);
   // Deer: small herds on dry, gentle ground 14–40 m from a calm stretch.
   for (let tries = 0, herds = 0; tries < 400 && herds < 5; tries++) {
