@@ -187,8 +187,9 @@ test("Juice reacts to hits, drops and waves without touching the sim, and reduce
   // Random shake offsets come off to within float rounding (0.9999999999999999 is fine).
   for (const [k, v] of Object.entries({ yaw: 1, pitch: 0.3, dist: 15, ty: 2 })) assert.ok(Math.abs(cam[k] - v) < 1e-9, `offset ${k} comes off (${cam[k]})`);
   j.settings.reduceMotion = true;
+  const still = { ...cam };
   j.postCamera(cam, 1 / 60);
-  assert.deepEqual(cam, { yaw: 1, pitch: 0.3, dist: 15, ty: 2 }, "reduced motion: no shake or kick");
+  assert.deepEqual(cam, still, "reduced motion: no shake or kick");
   j.celebrate("gold");
   assert.equal(sounds.at(-1), "medal-gold");
   const R = { points: new Pts() };
