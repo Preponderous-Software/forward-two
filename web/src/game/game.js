@@ -135,6 +135,7 @@ export class Game {
     const saveNote = this.save.notice();
     if (saveNote) this.hud.toast(saveNote, 8);
     try { const A = await import("../audio/audio.js"); this.audio = new A.Audio(this); } catch (e) { this.audio = null; }
+    try { const J = await import("./juice.js"); this.juice = new J.Juice(this); this.audio?.setVolume?.(this.juice.settings.volume); } catch (e) { console.warn("juice", e); this.juice = null; }   // game feel (fun pass)
     const unlock = () => this.audio?.unlock?.();
     addEventListener("pointerdown", unlock, { once: true }); addEventListener("keydown", unlock, { once: true });
     b.shrink();
@@ -219,6 +220,7 @@ export class Game {
     b.stability = Math.max(0, b.stability - amount / b.spec.stability);
     b.hull = Math.max(0, b.hull - amount * 0.3 * (b.spec.hullWear ?? 1));
     this.hud.shake(amount);
+    this.juice?.onHit(amount);
     if (text) this.hud.flash(text);
     if (b.stability <= 0 && !b.swimming) this.flip();
   }
@@ -229,6 +231,7 @@ export class Game {
     this.caller.startSwim(this.time);
     this.hud.flash("Swimmer! Land two strokes to climb back in.", 3);
     this.audio?.flip();
+    this.juice?.onFlip();
     this.jobs?.onFlip();
     this.journal?.onFlip();
   }
@@ -320,7 +323,7 @@ export class Game {
         const p = this.caller.rockHit(e.feature, e.speed, this.time);
         if (p) { if (p.call) this.hud.judgment("miss", p.call.call); this.penalty(p.amount, p.text); }
       }
-      if (e.type === "drop") { this.hud.flash(`Drop! ${e.height.toFixed(0)} m`); this.audio?.splash(1); this.journal.onDrop(e.height); }
+      if (e.type === "drop") { this.hud.flash(`Drop! ${e.height.toFixed(0)} m`); this.audio?.splash(1); this.journal.onDrop(e.height); this.juice?.onDrop(e.height); }
     }
     for (const e of (b.moored ? [] : this.caller.update(this.time, b))) {
       if (e.type === "enter") { this.hud.rapid(e.rapid); this.audio?.rapid(e.rapid); }
@@ -342,6 +345,7 @@ export class Game {
     if (this.caller.flow >= 1 && !this.flowBurst) { this.flowBurst = true; this.hud.flash("In the line!"); this.journal.onFlow(); }
     if (this.caller.flow < 0.6) this.flowBurst = false;
     for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach]) s?.tick?.(dt);
+    this.juice?.tick(dt);
   }
 
   washAshore() {
@@ -381,7 +385,8 @@ export class Game {
     this.bridge.levels(new Float32Array([
       1 + 0.04 * warm - 0.12 * night, 1 - 0.06 * warm - 0.05 * night, 1 - 0.2 * warm + 0.04 * night,
       // Moonlight: enough lift that banks, rocks and wakes stay readable at night.
-      0.15 * night + 0.01, 0.19 * night + 0.012, 0.31 * night + 0.02,
+      // Dusk: a rose-lavender sky bounce, so valleys in the low sun's shadow stay readable.
+      0.15 * night + 0.01 + 0.07 * dusk, 0.19 * night + 0.012 + 0.045 * dusk, 0.31 * night + 0.02 + 0.06 * dusk,
       1 + dusk * 0.08, 1, 1 - warm * 0.38, 1 - warm * 0.75,
     ]));
     // Boat and crew: the rig paddles with the strokes, leans and bobs.
@@ -420,8 +425,11 @@ export class Game {
     this.bridge.transform(this.cloudSlot, driftClouds(this.time, this.cloudMat ||= new Float32Array(16)));
     this.walker.draw();
     for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach]) s?.draw?.(R, this.labelText, dt);
+    this.juice?.draw(R, dt);
     this.flowWater(dt);
+    this.juice?.preCamera(this.kit.cam);
     this.camera(dt);
+    this.juice?.postCamera(this.kit.cam, dt);
     this.bridge.rows("_f2_items", R.items.view(), 10);
     this.bridge.rows("_f2_points", R.points.view(), 10);
     this.bridge.rows("_f2_lines", R.lines.view(), 10);
