@@ -368,7 +368,7 @@ export class River {
       const w = this.near, best = this.surfBest[w.id];
       const zone = inWaveZone(w, b.x, b.z);
       const tail = best ? ` <small>best ${best}</small>` : "";
-      if (zone) chip = `${g.input?.touch ? "Tap here or ▼" : "<kbd>S</kbd> back-paddle"} to surf ${w.name}${tail}`;
+      if (zone) chip = g.input?.touch ? `Tap to surf <small>${w.name}</small>${tail}` : `<kbd>S</kbd> back-paddle to surf ${w.name}${tail}`;
       else if (Math.hypot(w.x - b.x, w.z - b.z) < 40 && waveOffset(w, b.x, b.z).along < 0) chip = `Play wave ahead <small>· back-paddle on the foam</small>${tail}`;
     }
     if (chip !== this.chipHtml) { this.chipHtml = chip; el.chip.classList.toggle("on", !!chip); if (chip) el.chipT.innerHTML = chip; }

@@ -12,7 +12,7 @@ a rapid, so the guide never calls over it.
 - **Finding it:** a foam crest across the river that piles up on each surge, a
   soft blue beacon and the wave's name (with your best score) from 80 m. Within
   40 m a chip reads "Play wave ahead · back-paddle on the foam"; on the foam it
-  becomes "S / ▼ to surf" (the chip is a button: tap or click it too).
+  becomes "S back-paddle to surf" (on a phone "Tap to surf"; the chip is a button).
 - **Riding:** the wave holds the boat bow-upstream and the camera moves to the
   bank. The wave surges once a second (a ring closes on a dot). A stroke on the
   surge throws a trick: left/right = spin, back = ender, forward = blunt.
