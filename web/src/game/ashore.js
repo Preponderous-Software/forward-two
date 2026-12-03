@@ -296,7 +296,7 @@ export class Ashore {
         const a = k * 2.4 + n.seed, r = n.kind === "berries" ? 0.45 + (k % 3) * 0.12 : n.kind === "mushrooms" ? 0.2 + (k % 2) * 0.5 : 0.25;
         const yy = n.kind === "berries" ? 0.35 + (k % 4) * 0.13 : n.kind === "mushrooms" ? 0.36 : 0.5;
         const ox = n.kind === "mushrooms" ? Math.cos(n.seed) * (k - 1.5) * 0.45 : Math.cos(a) * r, oz = n.kind === "mushrooms" ? Math.sin(n.seed) * (k - 1.5) * 0.45 : Math.sin(a) * r;
-        R.points.push(n.x + ox, n.y + yy, n.z + oz, 4, n.kind === "mushrooms" ? 0.13 : 0.07, col[0], col[1], col[2], 1, 0);
+        R.points.push(n.x + ox, n.y + yy, n.z + oz, 5, n.kind === "mushrooms" ? 0.17 : 0.1, col[0], col[1], col[2], 1, 0);
       }
       const glint = Math.max(0, Math.sin(t * 1.6 + n.seed));
       if (glint > 0.6) R.points.push(n.x, n.y + 1.1, n.z, 7, 0.16, 1, 0.95, 0.7, (glint - 0.6) * 2 * (0.6 + night * 0.4), POINT_SOFT);
@@ -308,7 +308,7 @@ export class Ashore {
     const bend = c.state === "fight" ? 0.5 + c.tension * 0.6 : 0;
     const hand = [w.x + hx * 0.35, w.y + 1.15, w.z + hz * 0.35];
     const tip = [w.x + hx * (2.2 - bend * 0.5), w.y + 2.5 - bend * 0.9, w.z + hz * (2.2 - bend * 0.5)];
-    R.lines.push(...hand, ...tip, 0.35, 0.24, 0.14, 1);
+    R.wide.push(...hand, ...tip, 0.42, 0.28, 0.16, 1, 3, 0.05, 0);   // the rod
     const reach = c.state === "fight" || isOver(c) ? Math.max(0.12, c.dist) : 1;
     const sx = Math.sin(t * 9) * (c.surge > 0 ? 0.6 : 0.15) * (c.state === "fight" ? 1 : 0);
     let fx = lerp(tip[0], c.bx, reach) - hz * sx, fz = lerp(tip[2], c.bz, reach) + hx * sx;
@@ -316,9 +316,9 @@ export class Ashore {
     if (c.fly < 1) { const u = c.fly; fx = lerp(tip[0], c.bx, u); fz = lerp(tip[2], c.bz, u); fy = lerp(tip[1], c.by, u) + Math.sin(u * Math.PI) * 2.2; }
     else if (c.state === "nibble") fy -= Math.abs(Math.sin(t * 30)) * 0.08;
     else if (c.state === "bite") fy -= 0.22;
-    R.lines.push(...tip, fx, fy, fz, 0.92, 0.92, 0.88, 0.8);
-    R.points.push(fx, fy + 0.05, fz, 6, 0.1, 1, 0.25, 0.18, 1, 0);
-    R.points.push(fx, fy + 0.13, fz, 5, 0.07, 1, 1, 1, 1, 0);
+    R.wide.push(...tip, fx, fy, fz, 0.95, 0.95, 0.9, 0.85, 1.5, 0.012, 0);   // the line
+    R.points.push(fx, fy + 0.05, fz, 8, 0.14, 1, 0.25, 0.18, 1, 0);
+    R.points.push(fx, fy + 0.17, fz, 6, 0.09, 1, 1, 1, 1, 0);
     // Rings on the water at a nibble or a bite; spray when it fights.
     if (c.state === "bite" || c.state === "nibble") for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, rr = 0.3 + ((t * 1.5) % 1) * (c.state === "bite" ? 1.2 : 0.5); R.points.push(fx + Math.cos(a) * rr, c.by + 0.05, fz + Math.sin(a) * rr, 3, 0.05, 0.9, 0.95, 1, 0.7, POINT_SOFT); }
     if (c.state === "fight" && c.surge > 0) for (let k = 0; k < 4; k++) R.points.push(fx + (Math.random() - 0.5) * 0.8, c.by + Math.random() * 0.4, fz + (Math.random() - 0.5) * 0.8, 5, 0.12, 0.95, 0.97, 1, 0.8, POINT_SOFT);
