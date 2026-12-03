@@ -14,6 +14,7 @@ import { mulberry32 } from "../world/rng.js";
 import { SPECIES, SPECIES_BY_ID, WATERS, FORAGE, PERKS, RECIPES, FIGHT, newCast, stepCast, strike, isOver, canCook, useForage, cookWants } from "./fishing.js";
 import { fishSvg, dishSvg, forageSvg, FEAT_ART } from "../ui/fishart.js";
 import { ART } from "../ui/badges.js";
+import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
 
 Object.assign(ART, FEAT_ART);   // the camp-life feats' badge art
 
@@ -125,6 +126,7 @@ export class Ashore {
   }
 
   pick(n) {
+    track("first-use", { feature: "forage" });
     const g = this.game, f = FORAGE[n.kind];
     const have = this.pantry[n.kind] || 0;
     if (have >= PANTRY_MAX) { g.hud.toast(`Your bag can't hold more ${f.name.toLowerCase()}.`); return; }
@@ -172,6 +174,7 @@ export class Ashore {
   get busy() { return !!this.cast; }
 
   startCast(spot) {
+    track("first-use", { feature: "fishing" });
     const g = this.game, w = g.walker, water = this.waterAt(spot.x, spot.z);
     if (water.cls >= 3) { g.hud.toast("Too rough to fish here. Find a pool, an eddy or the lake.", 3); return; }
     const hour = (g.clock || 0) * 24;
@@ -266,7 +269,7 @@ export class Ashore {
     const a = this.act;
     if (!a) return false;
     if (a.kind === "forage") { if (this.ripe(a.node)) this.pick(a.node); return true; }
-    if (a.kind === "fire") { this.fire.openAt(a.camp); return true; }
+    if (a.kind === "fire") { track("first-use", { feature: "campfire" }); this.fire.openAt(a.camp); return true; }
     if (a.kind === "cast") { this.startCast(a.at); return true; }
     return false;
   }
@@ -396,6 +399,7 @@ export class Ashore {
   fishCount() { return this.creel.filter((f) => !SPECIES_BY_ID[f.id]?.junk).length; }
 
   cook(r) {
+    track("first-use", { feature: "cooking" });
     const g = this.game;
     if (!canCook(r, this.pantry, this.fishCount())) return false;
     const p = useForage(r, this.pantry); if (!p) return false;

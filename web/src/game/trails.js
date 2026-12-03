@@ -22,6 +22,7 @@ import { mulberry32 } from "../world/rng.js";
 import { ART, badge as badgeSvg } from "../ui/badges.js";
 import { portageRoutes, lookoutRoutes, distToPath, normalizeTrails } from "./trail-layout.js";
 import { Wildlife, ANIMALS, ANIMAL_KINDS } from "./wildlife.js";
+import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
 
 // Badge art for the trail log (same 64×64 stroke style as ui/badges.js).
 Object.assign(ART, {
@@ -163,6 +164,7 @@ export class Trails {
     // A step further back while carrying, so the boat overhead doesn't fill the view.
     g.cameraOverride = (cm, dt) => { wk.camera(cm, dt); if (this.carry) { cm.dist = lerp(cm.dist, 11, clamp(dt * 2, 0, 1)); cm.pitch = Math.max(cm.pitch, lerp(cm.pitch, 0.42, clamp(dt * 2, 0, 1))); } };
     this.carry = { p, to: from === "take" ? "put" : "take", t: 0 };
+    track("first-use", { feature: "portage" });
     g.rig?.crewVisible(false);
     g.hud.toast(`${p.name}: follow the yellow posts and launch below.`, 4.5);
     g.net?.sendHello?.();
@@ -189,6 +191,7 @@ export class Trails {
   // ---------------------------------------------------------------- lookouts
 
   summitReached(l) {
+    track("first-use", { feature: "lookout" });
     const g = this.game, w = g.world, j = g.journal, first = this.add("summits", l.id);
     // The fog lifts for a long way round.
     if (j?.explored) {
@@ -247,6 +250,7 @@ export class Trails {
   // ---------------------------------------------------------------- wildlife
 
   spot(a) {
+    track("first-use", { feature: "wildlife" });
     if (!this.add("spotted", a.kind)) return;
     const A = ANIMALS[a.kind], g = this.game;
     g.journal?.earn(5, null);

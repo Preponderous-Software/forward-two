@@ -17,6 +17,7 @@
 import { mulberry32 } from "../world/rng.js";
 import { POINT_SOFT, PRIM } from "../render/bridge.js";
 import { waterAt } from "../world/terrain.js";
+import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
 
 export const MAX_STARS = 5, PENNANT_AT = 3;
 export const DUSK = 19.5;
@@ -135,6 +136,7 @@ export class Errands {
   }
 
   take(e) {
+    track("first-use", { feature: "errand" });
     const g = this.game;
     if (this.active) { g.hud.toast("Finish the errand you have first."); return false; }
     if (e.kind === "escort" && !g.folk?.startEscort?.(e.who.split(",")[0])) { g.hud.toast("Nobody is ready to set off just now."); return false; }
@@ -269,6 +271,7 @@ export class Errands {
 
   // The errands block at the top of a camp's Jobs tab.
   boardHtml(c) {
+    track("first-use", { feature: "notice-board" });
     const g = this.game, list = this.board(c), a = this.active, k = g.folk?.keeperAt?.(c.id);
     const n = this.stars(c.id);
     const head = `<div class="row life-errands-head">${starsSvg(n)}<span><b>${esc(k ? `${k.def.name}'s errands` : "Errands")}</b><br><span class="small">${n >= PENNANT_AT ? "You fly with this camp's blessing." : `${PENNANT_AT - Math.min(n, PENNANT_AT)} more for ${esc(c.name)}'s pennant.`}</span></span></div>`;

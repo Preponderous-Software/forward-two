@@ -14,6 +14,7 @@
 import { mulberry32 } from "../world/rng.js";
 import { POINT_SOFT } from "../render/bridge.js";
 import { waterAt } from "../world/terrain.js";
+import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ramp = (h, a, b, edge = 0.5) => (h <= a || h >= b ? 0 : Math.min(1, (h - a) / edge, (b - h) / edge));
@@ -135,6 +136,7 @@ export class Weather {
 
   // One toast when a spell starts where you are (contextual, then gone).
   announce() {
+    track("first-use", { feature: "weather" });
     const g = this.game, a = this.announced, day = this.plan.day, say = (k, text) => {
       if (a[k] === day) return; a[k] = day; g.hud?.toast?.(text, 4.5);
     };

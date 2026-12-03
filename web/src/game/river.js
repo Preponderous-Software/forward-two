@@ -7,6 +7,7 @@ import { POINT_SOFT } from "../render/bridge.js";
 import { buildPlayWaves, inWaveZone, waveOffset, Surf, Roll, SURGE, TRICKS, ROLL_COOLDOWN, rapidGrade, betterGrade, GRADE_WORD, comboMult } from "../sim/play.js";
 import { FEATS } from "./journal.js";
 import { ART, badge } from "../ui/badges.js";
+import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
 
 // Feats for this lane: ids are saved, never rename one. Added here so the
 // journal lists them without journal.js changing.
@@ -157,6 +158,7 @@ export class River {
   tryCatch() { if (this.catchable()) this.startSurf(this.near); }
 
   startSurf(w) {
+    track("first-use", { feature: "playboating" });
     const g = this.game, b = g.boat;
     this.surf = new Surf(w, g.time);
     this.up = Math.atan2(-w.tz, -w.tx);
@@ -246,6 +248,7 @@ export class River {
   }
 
   rollUp(j) {
+    track("first-use", { feature: "roll" });
     const g = this.game, b = g.boat;
     this.roll = null; b.capsized = false;
     b.stability = j === "perfect" ? 0.55 : 0.4;
