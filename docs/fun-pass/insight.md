@@ -83,7 +83,7 @@ the synthetic fixture and from zero data.
 
 `docs/playtests/0.3.0/insight/`: `notice.png` (first-run notice),
 `menu.png` / `menu-off.png` (Settings switch), `report.png` (dashboard from
-synthetic data). Headless notes: the game ran against a local relay on :8836
+synthetic data), `report-phone-dark.png` (390 px, dark). Headless notes: the game ran against a local relay on :8836
 with `?telemetry=force`, and the events landed in the relay's JSONL.
 
 ## Known gaps / risks
