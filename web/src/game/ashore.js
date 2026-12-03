@@ -471,7 +471,7 @@ class FirePanel {
       return `<button class="tile ${ok ? "" : "locked"}" data-cook="${r.id}" ${ok ? "" : "disabled"}>${dishSvg(r.id)}<b>${esc(r.name)}</b><span class="ash-needs">${needs(r)}</span><span class="small ash-perks">${r.perks.map((p) => PERKS[p].name).join(" · ")} · ${r.minutes} min</span></button>`;
     }).join("");
     const meal = A.meal ? `<p class="small">You've eaten: <b>${esc(RECIPES.find((r) => r.id === A.meal.id)?.name || "")}</b>, ${Math.ceil(A.meal.left / 60)} min left. A new meal replaces it.</p>` : `<p class="small">A meal gives you a perk on the river. It wears off after a few minutes of paddling.</p>`;
-    const wishHtml = w ? `<div class="ash-wish">${fishSvg(w.sp, true, 64)}<div><b>The cook wants a ${esc(w.sp.name)}</b><br><span class="small">${w.done ? "Served today. Come back tomorrow." : `${w.pay} pay. ${esc(w.sp.text)}`}</span></div>${w.done ? "" : `<button class="btn" id="ash-give" ${A.creel.some((f) => f.id === w.species) ? "" : "disabled"}>Give</button>`}</div>` : "";
+    const wishHtml = w ? `<div class="ash-wish">${fishSvg(w.sp, true, 64)}<div><b>The cook wants a ${esc(w.sp.name)}</b><br><span class="small">${w.done ? "Served today. Come back tomorrow." : `${w.pay} pay. ${esc(w.sp.text)}`}</span></div>${w.done ? "" : (A.creel.some((f) => f.id === w.species) ? `<button class="btn" id="ash-give">Give</button>` : `<span class="small">Catch one first</span>`)}</div>` : "";
     this.el.innerHTML = `<div class="card"><button class="btn ghost close" data-x>Done</button><h2>By the fire · ${esc(c.name)}</h2>
       ${meal}
       <h3>Creel <span class="small">${A.creel.length}/${CREEL}</span></h3><div class="ash-creel">${creel}</div>

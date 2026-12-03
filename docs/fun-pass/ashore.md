@@ -47,4 +47,4 @@ One new optional field, `ashore: { log, creel, pantry, meal, cooked, waters, ser
 
 ## Screenshots
 
-`docs/playtests/0.3.0/ashore/`
+`docs/playtests/0.3.0/ashore/`: forage.png, cast.png, bite.png, fight.png (3D, tiny world, 09:30), ui-fire-1280.png, ui-fire-390.png, ui-fight-1280.png, ui-bite-390.png, ui-log-1280.png (DOM-only harness). The 3D landed-card still timed out on the busy box, but the same run logged the dace landing in the creel.
