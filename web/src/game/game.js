@@ -97,6 +97,8 @@ export class Game {
     this.races.build();
     const { Progress } = await import("./progress.js");
     this.progress = new Progress(this);
+    const { Life } = await import("./life.js");   // weather, river folk, keepers' errands
+    this.life = new Life(this); this.life.build();
     const { Others } = await import("../net/others.js");
     this.others = new Others(this);
     const { Save } = await import("./save.js");
@@ -206,6 +208,7 @@ export class Game {
     b.x = x; b.z = z; b.vx = b.vz = 0; b.spin = 0; b.heading = s ? Math.atan2(s.tz, s.tx) : b.heading;
     b.y = waterAt(this.world, x, z) || b.y;
     this.jobs?.onShuttle?.();
+    this.life?.onShuttle?.();
     this.clock += 3 / 24; if (this.clock >= 1) { this.clock -= 1; this.dayCount = (this.dayCount || 0) + 1; }
     this.caller.reset();
     this.snapCamera();
@@ -341,7 +344,7 @@ export class Game {
     // Flow burst.
     if (this.caller.flow >= 1 && !this.flowBurst) { this.flowBurst = true; this.hud.flash("In the line!"); this.journal.onFlow(); }
     if (this.caller.flow < 0.6) this.flowBurst = false;
-    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach]) s?.tick?.(dt);
+    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach, this.life]) s?.tick?.(dt);
   }
 
   washAshore() {
@@ -378,11 +381,13 @@ export class Game {
     // Golden hour warms the sun and the shade; night cools the ambient.
     const dusk = clamp(1 - Math.abs(elev - 6) / 16, 0, 1), warm = elev > -2 ? clamp(1 - (elev - 2) / 30, 0, 1) : 0;
     this.warm = warm;
+    const ov = this.weather?.overcast?.() || 0;   // rain and fog grey the light (game/weather.js)
+    this.overcast = ov;
     this.bridge.levels(new Float32Array([
       1 + 0.04 * warm - 0.12 * night, 1 - 0.06 * warm - 0.05 * night, 1 - 0.2 * warm + 0.04 * night,
       // Moonlight: enough lift that banks, rocks and wakes stay readable at night.
       0.15 * night + 0.01, 0.19 * night + 0.012, 0.31 * night + 0.02,
-      1 + dusk * 0.08, 1, 1 - warm * 0.38, 1 - warm * 0.75,
+      (1 + dusk * 0.08) * (1 - 0.55 * ov), 1, 1 - warm * 0.38 * (1 - ov), 1 - warm * 0.75 * (1 - ov),
     ]));
     // Boat and crew: the rig paddles with the strokes, leans and bobs.
     this.rig.drive(b, this.paused ? 0 : dt);
@@ -419,7 +424,7 @@ export class Game {
     surfDraw(R, this.surf, this.kit.cam.tx, this.kit.cam.tz, this.time);
     this.bridge.transform(this.cloudSlot, driftClouds(this.time, this.cloudMat ||= new Float32Array(16)));
     this.walker.draw();
-    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach]) s?.draw?.(R, this.labelText, dt);
+    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach, this.life]) s?.draw?.(R, this.labelText, dt);
     this.flowWater(dt);
     this.camera(dt);
     this.bridge.rows("_f2_items", R.items.view(), 10);
@@ -433,7 +438,7 @@ export class Game {
   }
 
   // Scroll the water textures downstream and tint them (and the clouds) for the hour.
-  flowWater(dt) { this.waterTex.update(dt, this.night || 0, this.warm || 0); }
+  flowWater(dt) { const ov = this.overcast || 0; this.waterTex.update(dt, Math.max(this.night || 0, ov * 0.4), (this.warm || 0) * (1 - ov)); }
 
   camera(dt) {
     const b = this.boat, cam = this.kit.cam, s = this.camState;
