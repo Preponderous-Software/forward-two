@@ -6,6 +6,7 @@ import { BOATS } from "../sim/boat.js";
 import { fmt } from "../game/races.js";
 import { ART, badge, placeBadge } from "./badges.js";
 import { statsRow, wireStats } from "../game/insight/menu.js";
+import { settingsHtml, bindSettings } from "./settings-ui.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -86,7 +87,7 @@ export class MenuPanel extends Panel {
         <button class="btn ghost" id="m-cam">Camera: ${g.freeCamera ? "free" : "follows boat"}</button>
         <button class="btn ghost" id="m-snd">Sound: ${g.audio?.muted ? "off" : "on"}</button>
         <button class="btn ghost" id="m-q">Quality: ${["low", "medium", "high"][g.kit.quality]}</button>
-      </div>
+      </div>${settingsHtml(g)}
       ${statsRow()}
       <h3>Game</h3>
       <div class="row"><button class="btn ghost" id="m-save">Save now</button><button class="btn ghost" id="m-new">New game…</button><a class="btn ghost" href="https://github.com/Preponderous-Software/forward-two" target="_blank" rel="noopener">About</a></div>
@@ -101,6 +102,7 @@ export class MenuPanel extends Panel {
     $("#m-snd").onclick = () => { g.audio?.setMuted?.(!g.audio.muted); this.render(); };
     $("#m-q").onclick = () => { g.kit.setQuality((g.kit.quality + 1) % 3); this.render(); };
     wireStats(this.el, () => this.render());
+    bindSettings(this.el, g, () => this.render());
     $("#m-save").onclick = () => { g.save.write(); g.hud.toast("Saved."); };
     $("#m-new").onclick = () => { if (confirm("Start over? Your journal and pay will be lost.")) { if (g.save.wipe() === false) { g.hud.toast(g.save.readOnly === "newer" ? "This save is from a newer version of the game; open it there. Nothing was changed." : g.save.readOnly === "other-world" ? "The save here belongs to another world, so nothing was changed." : "Couldn't keep a copy of your save (storage full), so nothing was changed.", 5); return; } location.search = "?new=1"; } };
   }

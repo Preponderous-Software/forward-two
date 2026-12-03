@@ -3,6 +3,8 @@
 // Everything fails silently: no AudioContext, a blocked context, a missing
 // manifest or clip all just mean less sound.
 
+import { SFX } from "./sfx.js";
+
 const MUTE_KEY = "f2.muted";
 const MANIFEST_URL = "audio/guide/index.json";
 export const CLIP_LEAD = 0.35;       // seconds from a call clip's start to its spoken stress
@@ -44,6 +46,16 @@ export function ambienceTargets(speed, cls, y, lake, out) {
   return out;
 }
 
+// The roar of a rapid heard before it is reached: `dist` metres ahead
+// along the river (negative once inside), class `cls`. 0 beyond 160 m,
+// swelling as it nears, louder for bigger water. Fun pass (juice).
+export const ROAR_REACH = 160;
+export function approachRoar(dist, cls) {
+  if (!(cls >= 2) || !(dist < ROAR_REACH)) return 0;
+  const near = dist <= 0 ? 1 : 1 - dist / ROAR_REACH;
+  return Math.min(0.4, near * near * (0.06 + (cls - 2) * 0.09));
+}
+
 // Check a guide manifest: {clips: {id: [{file, ...}]}}. Returns a list of problems.
 export function validateManifest(m) {
   const errs = [];
@@ -77,6 +89,42 @@ export class Audio {
     this.tickBeat = -1;             // game time of the last beat a tick was scheduled for
     this.lastRapid = null; this.wasSwimming = false; this.nightBarked = false;
     this.barkUntil = 0;
+    this._vol = 0.8;                // master volume 0..1 (game/settings.js)
+    this.gullT = 4; this.sfxAt = {};
+  }
+
+  _gain() { return this._muted ? 0 : 1.1 * this._vol; }
+
+  setVolume(v) {
+    this._vol = Math.min(1, Math.max(0, Number(v) || 0));
+    try { if (this.ctx) this.master.gain.setTargetAtTime(this._gain(), this.ctx.currentTime, 0.05); } catch { /* ignore */ }
+  }
+
+  // A named one-shot from audio/sfx.js (toast, click, discover, feat, unlock,
+  // medal-gold/silver/bronze, rank, thud, gull). The same sound at most every
+  // 80 ms, so a burst of toasts is one chime.
+  play(name, k = 1) {
+    const f = SFX[name];
+    if (!f || !this._ok()) return;
+    try {
+      const t = this.ctx.currentTime;
+      if (this.sfxAt[name] > t - 0.08) return;
+      this.sfxAt[name] = t;
+      f(this, t, k);
+    } catch { /* ignore */ }
+  }
+
+  // The roar of the next rapid down this river (approachRoar).
+  roarAhead(g, b) {
+    const hit = b.current?.hit;
+    if (!hit || !g.rapids) return 0;
+    const s = hit.sample?.s ?? 0, id = hit.river?.id;
+    let best = 0;
+    for (const r of g.rapids) {
+      if (r.riverId !== id || r.s1 < s) continue;
+      best = Math.max(best, approachRoar(r.s0 - s, r.cls));
+    }
+    return best;
   }
 
   get muted() { return this._muted; }
@@ -87,7 +135,7 @@ export class Audio {
     const c = this.ctx;
     if (!c) return;
     try {
-      this.master.gain.setTargetAtTime(this._muted ? 0 : 0.9, c.currentTime, 0.05);
+      this.master.gain.setTargetAtTime(this._gain(), c.currentTime, 0.05);
       if (this._muted) setTimeout(() => { if (this._muted) c.suspend().catch(() => {}); }, 300);
       else c.resume().catch(() => {});
     } catch { /* ignore */ }
@@ -109,7 +157,7 @@ export class Audio {
 
   build() {
     const c = this.ctx;
-    this.master = c.createGain(); this.master.gain.value = this._muted ? 0 : 0.9;
+    this.master = c.createGain(); this.master.gain.value = this._gain();
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 3;
     comp.attack.value = 0.01; comp.release.value = 0.25;
@@ -175,6 +223,7 @@ export class Audio {
       const cur = b.current;
       const lake = !!cur && !cur.hit && cur.speed > 0;
       const a = ambienceTargets(cur ? cur.speed : 0, cur ? cur.cls : 0, b.y || 0, lake, this.amb);
+      a.roar = Math.max(a.roar, this.roarAhead(g, b));
       this.river.g.gain.setTargetAtTime(a.river, now, 0.4);
       this.river.fl.frequency.setTargetAtTime(a.riverHz, now, 0.4);
       this.roar.g.gain.setTargetAtTime(a.roar, now, 0.6);
@@ -194,6 +243,12 @@ export class Audio {
     if (night < 0.5) {
       this.birdT -= dt;
       if (this.birdT <= 0) { if (!b.current || b.current.cls < 3) this.bird(1 - night * 2); this.birdT = 3 + Math.random() * 7; }
+    }
+
+    // Gulls over the sea and the delta, by day.
+    if (night < 0.4 && (b.y || 0) < 1.5 && !b.current?.hit) {
+      this.gullT -= dt;
+      if (this.gullT <= 0) { this.play("gull", Math.random()); this.gullT = 4 + Math.random() * 9; }
     }
 
     // Metronome tick on each beat while in a rapid.
