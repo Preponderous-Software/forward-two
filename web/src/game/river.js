@@ -36,10 +36,10 @@ const GRADE_COLOUR = { S: "#ffd166", A: "#5be37d", B: "#8be0ff", C: "#b9c3c4", D
 // An ink stamp for a rapid: the grade in a ring with the rapid's name.
 export function stampSvg(grade, name = "") {
   const c = GRADE_COLOUR[grade] || "#fff", id = "rp" + Math.random().toString(36).slice(2, 7);
-  return `<svg class="rp-stamp" viewBox="0 0 100 100" aria-label="${grade} stamp"><defs><path id="${id}" d="M50 50m-36 0a36 36 0 1 1 72 0a36 36 0 1 1 -72 0"/></defs>
-    <circle cx="50" cy="50" r="46" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="28" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/>
+  return `<svg class="rp-stamp" viewBox="0 0 100 100" aria-label="${grade} stamp"><defs><path id="${id}" d="M50 50m-34 0a34 34 0 1 1 68 0a34 34 0 1 1 -68 0"/></defs>
+    <circle cx="50" cy="50" r="46" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/>
     <text font-size="9" font-weight="800" fill="${c}" letter-spacing="1.5"><textPath href="#${id}" startOffset="2%">${name.toUpperCase().replace(/[<&]/g, "")} · ${GRADE_WORD[grade].toUpperCase()}</textPath></text>
-    <text x="50" y="62" text-anchor="middle" font-size="36" font-weight="900" fill="${c}">${grade}</text></svg>`;
+    <text x="50" y="61" text-anchor="middle" font-size="32" font-weight="900" fill="${c}">${grade}</text></svg>`;
 }
 
 const CSS = `
@@ -47,6 +47,7 @@ const CSS = `
 .rp-chip.on { display: flex; animation: rp-in .3s; }
 .rp-chip .rp-ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #12384d; border: 2px solid var(--left); }
 .rp-chip .rp-ico svg { width: 26px; height: 26px; fill: none; stroke: #8be0ff; stroke-width: 3; stroke-linecap: round; }
+.rp-chip kbd { background: #fff2; border: 1px solid #fff4; border-bottom-width: 3px; border-radius: 6px; padding: 1px 7px; font: 600 13px var(--font); }
 .rp-chip small { color: var(--ink-dim); font-weight: 500; }
 .rp-surf { position: absolute; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 110px); transform: translateX(-50%); display: none; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); pointer-events: none; }
 .rp-surf.on { display: flex; animation: rp-in .3s; }
@@ -368,7 +369,7 @@ export class River {
       const zone = inWaveZone(w, b.x, b.z);
       const tail = best ? ` <small>best ${best}</small>` : "";
       if (zone) chip = `${g.input?.touch ? "Tap here or ▼" : "<kbd>S</kbd> back-paddle"} to surf ${w.name}${tail}`;
-      else if (Math.hypot(w.x - b.x, w.z - b.z) < 40) chip = `Play wave ahead <small>· back-paddle on the foam</small>${tail}`;
+      else if (Math.hypot(w.x - b.x, w.z - b.z) < 40 && waveOffset(w, b.x, b.z).along < 0) chip = `Play wave ahead <small>· back-paddle on the foam</small>${tail}`;
     }
     if (chip !== this.chipHtml) { this.chipHtml = chip; el.chip.classList.toggle("on", !!chip); if (chip) el.chipT.innerHTML = chip; }
     el.surf.classList.toggle("on", !!this.surf);
@@ -409,7 +410,7 @@ export class River {
       if (!surfing && d < 120 && !g.caller?.rapid) {
         // A soft beacon over the crest so the spot reads from upstream.
         R.points.push(w.x, w.y + 2.2 + Math.sin(t * 2) * 0.15, w.z, 16, 0.6, 0.55, 0.88, 1, 0.85, POINT_SOFT);
-        if (d < 80) { R.labels.push(w.x, w.y + 3.4, w.z, 13, 0.55, 0.9, 1, 1); labels.push(this.surfBest[w.id] ? `${w.name} · ${this.surfBest[w.id]}` : w.name); }
+        if (d < 80) { R.labels.push(w.x, w.y + 3.4, w.z, 13, 0.55, 0.9, 1, 1); labels.push(this.surfBest[w.id] ? `${w.name}: best ${this.surfBest[w.id]}` : w.name); }
       }
     }
     for (const p of this.splashes || []) R.points.push(p.x, p.y, p.z, 7, 0.5, 0.95, 0.98, 1, Math.max(0, 0.9 - p.t), POINT_SOFT);
