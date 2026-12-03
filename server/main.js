@@ -27,7 +27,8 @@ const o = args(process.argv.slice(2));
 // ghost is ranked only if it ran the course's gates in order.
 const seed = Number(process.env.F2_SEED) || 1;
 const courses = Object.fromEntries(buildCourses(buildSkeleton(seed, "small").rivers).map((c) => [c.id, c]));
-const app = createApp({ data: o.data, static: o.static, courses, trustProxy: process.env.F2_TRUST_PROXY === "1", log: (s) => console.log(new Date().toISOString(), s) });
+const app = createApp({ data: o.data, static: o.static, courses, trustProxy: process.env.F2_TRUST_PROXY === "1",
+  trace: { url: process.env.F2_TRACE_URL, key: process.env.F2_TRACE_KEY }, log: (s) => console.log(new Date().toISOString(), s) });
 const port = await app.listen(o.port, o.host);
 console.log(`forward-two server on :${port}${o.static ? ` (static: ${o.static})` : ""} data=${o.data}`);
 

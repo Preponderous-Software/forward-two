@@ -34,6 +34,7 @@ export function errorWithCode(code, message) { return Object.assign(new Error(me
 
 export function showError(e) {
   const { code, message, detail } = describeError(e);
+  try { globalThis.__f2ReportError?.(code, detail); } catch { /* play stats: game/insight */ }
   const doc = globalThis.document;
   if (!doc) return { code, message };
   const L = globalThis.StrataLoader;
