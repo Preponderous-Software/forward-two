@@ -72,7 +72,7 @@ export class Input {
 
   tick(dt) {
     const g = this.game;
-    const inRapid = !!g.caller.rapid;
+    const inRapid = !!g.caller.rapid || !!g.river?.busy;   // surfing/rolling: no held repeat
     for (const [s, left] of this.held) {
       this.heldFor.set(s, (this.heldFor.get(s) || 0) + dt);
       const l = left - dt;
