@@ -20,6 +20,7 @@ Object.assign(ART, FEAT_ART);   // the camp-life feats' badge art
 export const CREEL = 6;          // fish you can carry
 export const PANTRY_MAX = 9;     // of each forage kind
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fin = (v) => typeof v === "number" && Number.isFinite(v);
 const isObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
@@ -336,8 +337,8 @@ export class Ashore {
       <div class="ash-fish" id="ash-fish" aria-live="polite">
         <div class="ash-state" id="ash-state">Waiting for a bite</div>
         <div class="ash-meter" title="Line tension"><div class="ash-zone" style="left:${FIGHT.zone[0] * 100}%;width:${(FIGHT.zone[1] - FIGHT.zone[0]) * 100}%"></div><i id="ash-needle"></i></div>
-        <div class="ash-track" title="Line out"><svg viewBox="0 0 24 24" class="ash-reelicon"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg><div class="ash-run"><i id="ash-fishdot"></i></div></div>
-        <div class="ash-row"><button class="btn ash-btn" id="ash-btn">Strike</button><button class="btn ghost ash-stop" id="ash-stop">Reel in</button></div>
+        <div class="ash-track" title="Line out"><svg viewBox="0 0 24 24" class="ash-reelicon"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg><div class="ash-run"><i id="ash-fishdot"><svg viewBox="0 0 24 14"><path d="M2 7C5 2 13 2 17 7 13 12 5 12 2 7zM17 7l6-5v10z" fill="#c9d6dc" stroke="#0008" stroke-width="1.2"/><circle cx="6" cy="6" r="1.2" fill="#111"/></svg></i></div></div>
+        <div class="ash-row"><button class="btn ash-btn" id="ash-btn">Strike</button><button class="btn ghost ash-stop" id="ash-stop">Stop</button></div>
         <div class="small ash-help" id="ash-help"></div>
       </div>
       <button class="ash-meal" id="ash-meal" aria-label="Your meal's perks"></button>`);
@@ -439,7 +440,7 @@ export class Ashore {
       if (s.junk && !L) return "";
       const where = s.waters.map((w) => WATERS[w].name).join(", ");
       const when = s.when === "any" ? "" : ` · ${s.when === "dusk" ? "at dusk and dawn" : s.when === "night" ? "after dark" : "by day"}`;
-      return `<div class="tile ${L ? "" : "locked"}" tabindex="0" title="${esc(L ? s.text : `Lives in ${where}${when}`)}">${fishSvg(s, !!L, 72)}<b>${L ? esc(s.name) : "Unknown"}</b><span class="small">${L ? (s.junk ? `${L.n} found` : `${L.n} caught · best ${L.best.toFixed(2)} kg`) : esc(`${where}${when}`)}</span></div>`;
+      return `<div class="tile ${L ? "" : "locked"}" tabindex="0" title="${esc(L ? s.text : `Lives in ${where}${when}`)}">${fishSvg(s, !!L, 88)}<b>${L ? esc(s.name) : "Unknown"}</b><span class="small">${L ? (s.junk ? `${L.n} found` : `${L.n} caught · best ${L.best.toFixed(2)} kg`) : esc(cap(`${where}${when}`))}</span></div>`;
     }).join("");
     return `<h3>Catch log <span class="small">${have} of ${fish.length} fish · ${this.cooked} meals cooked</span></h3><div class="tiles">${tiles}</div>`;
   }
@@ -463,10 +464,11 @@ class FirePanel {
     const fish = A.fishCount(), w = A.wish(c);
     const creel = A.creel.length ? A.creel.map((f) => { const s = SPECIES_BY_ID[f.id]; return `<div class="ash-mini">${fishSvg(s, true, 54)}<span>${esc(s.name)}<i>${f.kg.toFixed(2)} kg</i></span></div>`; }).join("") : `<p class="small">Empty. Walk to the water's edge and cast a line.</p>`;
     const pantry = Object.keys(FORAGE).map((k) => `<span class="ash-chip ${A.pantry[k] ? "" : "none"}" title="${FORAGE[k].name}">${forageSvg(k)}<b>${A.pantry[k] || 0}</b></span>`).join("");
-    const needs = (r) => Object.entries(r.need).map(([k, n]) => `${n} ${k === "fish" ? "fish" : k === "forage" ? "more of anything foraged" : FORAGE[k].name.toLowerCase()}`).join(" + ");
+    const FISH = '<svg viewBox="0 0 24 14" style="width:22px;height:13px"><path d="M2 7C5 2 13 2 17 7 13 12 5 12 2 7zM17 7l6-5v10z" fill="#c9a26a"/></svg>';
+    const needs = (r) => Object.entries(r.need).map(([k, n]) => `<span class="ash-need" title="${k === "fish" ? `${n} fish` : k === "forage" ? `${n} more of anything foraged` : `${n} ${FORAGE[k].name.toLowerCase()}`}">${k === "fish" ? FISH : k === "forage" ? '<i>any</i>' : forageSvg(k, 18)}<b>${n}</b></span>`).join("");
     const recipes = RECIPES.map((r) => {
       const ok = canCook(r, A.pantry, fish);
-      return `<button class="tile ${ok ? "" : "locked"}" data-cook="${r.id}" ${ok ? "" : "disabled"}>${dishSvg(r.id)}<b>${esc(r.name)}</b><span class="small">${esc(needs(r))}</span><span class="small ash-perks">${r.perks.map((p) => PERKS[p].name).join(" · ")} · ${r.minutes} min</span></button>`;
+      return `<button class="tile ${ok ? "" : "locked"}" data-cook="${r.id}" ${ok ? "" : "disabled"}>${dishSvg(r.id)}<b>${esc(r.name)}</b><span class="ash-needs">${needs(r)}</span><span class="small ash-perks">${r.perks.map((p) => PERKS[p].name).join(" · ")} · ${r.minutes} min</span></button>`;
     }).join("");
     const meal = A.meal ? `<p class="small">You've eaten: <b>${esc(RECIPES.find((r) => r.id === A.meal.id)?.name || "")}</b>, ${Math.ceil(A.meal.left / 60)} min left. A new meal replaces it.</p>` : `<p class="small">A meal gives you a perk on the river. It wears off after a few minutes of paddling.</p>`;
     const wishHtml = w ? `<div class="ash-wish">${fishSvg(w.sp, true, 64)}<div><b>The cook wants a ${esc(w.sp.name)}</b><br><span class="small">${w.done ? "Served today. Come back tomorrow." : `${w.pay} pay. ${esc(w.sp.text)}`}</span></div>${w.done ? "" : `<button class="btn" id="ash-give" ${A.creel.some((f) => f.id === w.species) ? "" : "disabled"}>Give</button>`}</div>` : "";
@@ -501,7 +503,12 @@ const CSS = `
 .ash-track { display: flex; align-items: center; gap: 6px; }
 .ash-reelicon { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2; flex: none; }
 .ash-run { position: relative; flex: 1; height: 4px; background: repeating-linear-gradient(90deg, #fff6 0 6px, transparent 6px 10px); border-radius: 2px; }
-#ash-fishdot { position: absolute; top: -7px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50% 40% 40% 50%; background: #c9d6dc; border: 2px solid #0007; }
+#ash-fishdot { position: absolute; top: -8px; width: 30px; height: 18px; margin-left: -8px; }
+#ash-fishdot svg { width: 30px; height: 18px; display: block; }
+.ash-fish.surge #ash-fishdot { animation: ash-wag .12s infinite alternate; }
+@keyframes ash-wag { to { transform: translateY(-3px) rotate(-8deg); } }
+.ash-help kbd { background: #fff2; border: 1px solid #fff4; border-bottom-width: 3px; border-radius: 6px; padding: 0 6px; font-family: var(--font); font-size: 12px; }
+.ash-firepanel .tile .small { display: block; }
 .ash-row { display: flex; gap: 8px; justify-content: center; }
 .ash-btn { min-width: 150px; min-height: 48px; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .ash-fish[data-state="bite"] .ash-btn { background: #ffd166; color: #222; }
@@ -519,5 +526,8 @@ const CSS = `
 .ash-wish { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 12px; border: 1px dashed #ffd16655; border-radius: 12px; }
 .ash-wish > div { flex: 1; }
 .ash-perks { color: #ffd166; }
+.ash-needs { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 2px 0; }
+.ash-need { display: inline-flex; align-items: center; gap: 1px; background: #0004; border-radius: 999px; padding: 1px 7px 1px 3px; font-size: 12px; }
+.ash-need i { font-style: normal; font-size: 11px; opacity: .8; padding: 0 2px; }
 .cardpop .fishart, .cardpop .dishart { justify-self: center; }
 `;
