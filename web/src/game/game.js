@@ -120,6 +120,7 @@ export class Game {
     this.hud = new Hud(this, this.uiRoot);
     this.input = new Input(this, this.canvas, this.uiRoot);
     this.walker = new Walker(this);
+    try { const { Ashore } = await import("./ashore.js"); this.ashore = new Ashore(this); } catch (e) { console.warn("ashore", e); }   // camp life: fishing, forage, cooking
     this.coach = new GameCoach(this, this.uiRoot);   // first five minutes + quiet-river hints
     this.canvas.addEventListener("pointerdown", () => { this.camState.freeUntil = performance.now() + 4000; });
     this.canvas.addEventListener("wheel", () => { this.camState.freeUntil = performance.now() + 4000; }, { passive: true });
@@ -215,6 +216,7 @@ export class Game {
 
   penalty(amount, text) {
     const b = this.boat;
+    amount *= this.ashore?.knockScale?.() ?? 1;   // a hearty meal softens knocks
     this.jobs?.onHit(amount);
     b.stability = Math.max(0, b.stability - amount / b.spec.stability);
     b.hull = Math.max(0, b.hull - amount * 0.3 * (b.spec.hullWear ?? 1));
@@ -341,7 +343,7 @@ export class Game {
     // Flow burst.
     if (this.caller.flow >= 1 && !this.flowBurst) { this.flowBurst = true; this.hud.flash("In the line!"); this.journal.onFlow(); }
     if (this.caller.flow < 0.6) this.flowBurst = false;
-    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach]) s?.tick?.(dt);
+    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach, this.ashore]) s?.tick?.(dt);
   }
 
   washAshore() {
@@ -419,7 +421,7 @@ export class Game {
     surfDraw(R, this.surf, this.kit.cam.tx, this.kit.cam.tz, this.time);
     this.bridge.transform(this.cloudSlot, driftClouds(this.time, this.cloudMat ||= new Float32Array(16)));
     this.walker.draw();
-    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach]) s?.draw?.(R, this.labelText, dt);
+    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach, this.ashore]) s?.draw?.(R, this.labelText, dt);
     this.flowWater(dt);
     this.camera(dt);
     this.bridge.rows("_f2_items", R.items.view(), 10);
