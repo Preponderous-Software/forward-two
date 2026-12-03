@@ -129,6 +129,7 @@ export class Walker {
     this.vx = lerp(this.vx, mx * speed, clamp(dt * 10, 0, 1));
     this.vz = lerp(this.vz, mz * speed, clamp(dt * 10, 0, 1));
     const step = (nx, nz) => {
+      if (g.trails?.easy(nx, nz)) return this.standable(nx, nz);   // marked trails climb anything
       if (!this.standable(nx, nz) || this.blocked(nx, nz)) return false;
       const dh = heightAt(g.world, nx, nz) - this.y;
       return dh < STEP_UP * Math.max(0.05, Math.hypot(nx - this.x, nz - this.z)) + 0.05;

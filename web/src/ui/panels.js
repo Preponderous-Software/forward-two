@@ -156,6 +156,7 @@ export class JournalPanel extends Panel {
       <div class="chips" aria-label="${j.found.size} of ${places.length} places, ${j.feats.size} of ${FEATS.length} feats, ${j.pay} pay, ${j.deliveries} deliveries">${chip("map", j.found.size, places.length, "#8be0ff")}${chip("medal", j.feats.size, FEATS.length, "#ffd166")}${chip("crate", j.deliveries, 0, "#c49a6c")}<span class="chip pay"><b>${j.pay}</b><i>pay</i></span></div>
       ${g.progress?.journalHtml?.(badge) || ""}
       ${g.ashore?.journalHtml?.() || ""}
+      ${g.trails?.journalHtml?.(badge) || ""}
       <h3>Places</h3><div class="tiles">${places.map((p) => tile(j.has(p.id), placeBadge(p, j.has(p.id)), j.has(p.id) ? p.name : "Unknown", j.has(p.id) ? p.blurb : "Not found yet")).join("")}</div>
       <h3>Feats</h3><div class="tiles">${FEATS.map((f) => tile(j.feats.has(f.id), badge(f.icon, j.feats.has(f.id), { feat: true }), f.name, f.text)).join("")}</div>
       <h3>Races</h3><div class="list">${races}</div></div>`;
@@ -241,6 +242,7 @@ export class MapPanel extends Panel {
       ctx.fillStyle = "#ffe"; ctx.strokeStyle = "#000a"; ctx.lineWidth = 3; ctx.strokeText(l.name, l.x * k, l.z * k + 22); ctx.fillText(l.name, l.x * k, l.z * k + 22);
     }
     g.progress?.drawMap?.(ctx, k);
+    g.trails?.drawMap?.(ctx, k);
     const d = g.jobs.dest();
     if (d) { ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(d.x * k, d.z * k, 16 + Math.sin(g.time * 4) * 3, 0, Math.PI * 2); ctx.stroke(); }
     for (const p of g.net?.players?.values?.() || []) {
