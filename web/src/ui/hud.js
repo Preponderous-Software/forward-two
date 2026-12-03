@@ -54,7 +54,7 @@ export class Hud {
     const g = this.game;
     if (a.startsWith("emote:")) { g.net?.emote(a.slice(6)); g.others?.selfEmote?.(a.slice(6)); return; }
     if (a === "camera") { g.freeCamera = !g.freeCamera; this.toast(g.freeCamera ? "Free camera: drag to look around." : "Camera follows the boat."); return; }
-    if (a === "interact") { (g.places?.interact() || g.races?.interact() || g.jobs?.interact()); return; }
+    if (a === "interact") { (g.trails?.interact() || g.places?.interact() || g.races?.interact() || g.jobs?.interact()); return; }
     if (a === "race") { g.races?.interact(); return; }
     const open = Object.entries(this.panels).find(([, p]) => p.isOpen && p.isOpen());
     if (open && (open[0] === a || a === "menu")) { open[1].close(); return; }
@@ -107,6 +107,7 @@ export class Hud {
   flash(text, secs = 1.6) { const f = this.$("h-flash"); f.textContent = text; f.classList.add("on"); this.flashT = secs; }
 
   prompt(html) {
+    if (this.game.trails?.prompt) html = this.game.trails.prompt;   // a portage or cairn in reach wins
     const p = this.$("h-prompt");
     if (this.promptHtml === html) return;
     this.promptHtml = html;
