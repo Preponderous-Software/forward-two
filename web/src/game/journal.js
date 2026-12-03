@@ -29,6 +29,16 @@ export const FEATS = [
   { id: "beachcomber", name: "Beachcomber", text: "Pick up every river find.", icon: "bottle" },
   { id: "keeper", name: "Keeper of the Long Water", text: "Finish Wren's letters.", icon: "lighthouse" },
   { id: "lightkeeper", name: "Lightkeeper", text: "Restore Saltmouth Light, every stage.", icon: "lantern" },
+  // 0.3.0: weather and the keepers' errands (game/life.js).
+  { id: "weathered", name: "Weathered", text: "Paddle through rain, lake fog and the sea wind.", icon: "cloud" },
+  { id: "good-neighbour", name: "Good Neighbour", text: "Run five errands for the camp keepers.", icon: "person" },
+  { id: "pennant", name: "Flying Colours", text: "Earn a camp's pennant: three stars of goodwill.", icon: "pennant" },
+  { id: "light-runner", name: "Light Runner", text: "Get lamp oil to Saltmouth Light before midnight.", icon: "lighthouse" },
+  // 0.3.0 camp life (game/ashore.js; badge art in ui/fishart.js).
+  { id: "first-catch", name: "First Catch", text: "Land a fish from the bank.", icon: "rod" },
+  { id: "camp-cook", name: "Camp Cook", text: "Cook a meal at a camp fire.", icon: "pot" },
+  { id: "five-waters", name: "Five Waters", text: "Catch a fish in all three rivers, Mirror Lake and the sea.", icon: "fishes" },
+  { id: "ironjaw", name: "Ironjaw", text: "Land the old pike of Mirror Lake.", icon: "ironjaw" },
 ];
 
 export class Journal {

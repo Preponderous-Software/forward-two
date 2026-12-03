@@ -95,8 +95,12 @@ export class Game {
     const { Races } = await import("./races.js");
     this.races = new Races(this);
     this.races.build();
+    const { River } = await import("./river.js");
+    this.river = new River(this);   // play waves, combat roll, rapid stamps
     const { Progress } = await import("./progress.js");
     this.progress = new Progress(this);
+    const { Life } = await import("./life.js");   // weather, river folk, keepers' errands
+    this.life = new Life(this); this.life.build();
     const { Others } = await import("../net/others.js");
     this.others = new Others(this);
     const { Save } = await import("./save.js");
@@ -120,7 +124,9 @@ export class Game {
     this.hud = new Hud(this, this.uiRoot);
     this.input = new Input(this, this.canvas, this.uiRoot);
     this.walker = new Walker(this);
+    try { const { Ashore } = await import("./ashore.js"); this.ashore = new Ashore(this); } catch (e) { console.warn("ashore", e); }   // camp life: fishing, forage, cooking
     this.coach = new GameCoach(this, this.uiRoot);   // first five minutes + quiet-river hints
+    try { const { Trails } = await import("./trails.js"); this.trails = new Trails(this); } catch (e) { console.warn("trails", e); }   // portages, lookouts, wildlife
     this.canvas.addEventListener("pointerdown", () => { this.camState.freeUntil = performance.now() + 4000; });
     this.canvas.addEventListener("wheel", () => { this.camState.freeUntil = performance.now() + 4000; }, { passive: true });
     this.boatsOwned = new Set(["raft"]);
@@ -135,6 +141,7 @@ export class Game {
     const saveNote = this.save.notice();
     if (saveNote) this.hud.toast(saveNote, 8);
     try { const A = await import("../audio/audio.js"); this.audio = new A.Audio(this); } catch (e) { this.audio = null; }
+    try { const J = await import("./juice.js"); this.juice = new J.Juice(this); this.audio?.setVolume?.(this.juice.settings.volume); } catch (e) { console.warn("juice", e); this.juice = null; }   // game feel (fun pass)
     const unlock = () => this.audio?.unlock?.();
     addEventListener("pointerdown", unlock, { once: true }); addEventListener("keydown", unlock, { once: true });
     b.shrink();
@@ -173,6 +180,7 @@ export class Game {
   playerStroke(kind) {
     const now = this.time;
     if (this.paused || this.walker?.active) return;
+    if (this.river?.stroke(kind)) return;
     const verdict = this.caller.judge(kind, now);
     let power = 1;
     if (verdict) {
@@ -206,6 +214,7 @@ export class Game {
     b.x = x; b.z = z; b.vx = b.vz = 0; b.spin = 0; b.heading = s ? Math.atan2(s.tz, s.tx) : b.heading;
     b.y = waterAt(this.world, x, z) || b.y;
     this.jobs?.onShuttle?.();
+    this.life?.onShuttle?.();
     this.clock += 3 / 24; if (this.clock >= 1) { this.clock -= 1; this.dayCount = (this.dayCount || 0) + 1; }
     this.caller.reset();
     this.snapCamera();
@@ -215,20 +224,24 @@ export class Game {
 
   penalty(amount, text) {
     const b = this.boat;
+    amount *= this.ashore?.knockScale?.() ?? 1;   // a hearty meal softens knocks
     this.jobs?.onHit(amount);
     b.stability = Math.max(0, b.stability - amount / b.spec.stability);
     b.hull = Math.max(0, b.hull - amount * 0.3 * (b.spec.hullWear ?? 1));
     this.hud.shake(amount);
+    this.juice?.onHit(amount);
     if (text) this.hud.flash(text);
     if (b.stability <= 0 && !b.swimming) this.flip();
   }
 
-  flip() {
+  flip(force = false) {
+    if (!force && this.river?.offerRoll()) return;   // a combat roll first (game/river.js)
     const b = this.boat;
     b.swimming = true; b.flips++;
     this.caller.startSwim(this.time);
     this.hud.flash("Swimmer! Land two strokes to climb back in.", 3);
     this.audio?.flip();
+    this.juice?.onFlip();
     this.jobs?.onFlip();
     this.journal?.onFlip();
   }
@@ -320,9 +333,10 @@ export class Game {
         const p = this.caller.rockHit(e.feature, e.speed, this.time);
         if (p) { if (p.call) this.hud.judgment("miss", p.call.call); this.penalty(p.amount, p.text); }
       }
-      if (e.type === "drop") { this.hud.flash(`Drop! ${e.height.toFixed(0)} m`); this.audio?.splash(1); this.journal.onDrop(e.height); }
+      if (e.type === "drop") { this.hud.flash(`Drop! ${e.height.toFixed(0)} m`); this.audio?.splash(1); this.journal.onDrop(e.height); this.juice?.onDrop(e.height); }
     }
     for (const e of (b.moored ? [] : this.caller.update(this.time, b))) {
+      this.river?.onCaller(e);
       if (e.type === "enter") { this.hud.rapid(e.rapid); this.audio?.rapid(e.rapid); }
       if (e.type === "leave") { this.hud.rapidDone(e.rapid, e.stats); this.journal.onRapid(e.rapid, e.stats, b); }
       if (e.type === "call") this.audio?.call(e.call, e.time - this.time);
@@ -341,7 +355,9 @@ export class Game {
     // Flow burst.
     if (this.caller.flow >= 1 && !this.flowBurst) { this.flowBurst = true; this.hud.flash("In the line!"); this.journal.onFlow(); }
     if (this.caller.flow < 0.6) this.flowBurst = false;
-    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach]) s?.tick?.(dt);
+    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach, this.life, this.river, this.ashore]) s?.tick?.(dt);
+    this.juice?.tick(dt);
+    this.trails?.tick(dt);
   }
 
   washAshore() {
@@ -378,11 +394,14 @@ export class Game {
     // Golden hour warms the sun and the shade; night cools the ambient.
     const dusk = clamp(1 - Math.abs(elev - 6) / 16, 0, 1), warm = elev > -2 ? clamp(1 - (elev - 2) / 30, 0, 1) : 0;
     this.warm = warm;
+    const ov = this.weather?.overcast?.() || 0;   // rain and fog grey the light (game/weather.js)
+    this.overcast = ov;
     this.bridge.levels(new Float32Array([
       1 + 0.04 * warm - 0.12 * night, 1 - 0.06 * warm - 0.05 * night, 1 - 0.2 * warm + 0.04 * night,
       // Moonlight: enough lift that banks, rocks and wakes stay readable at night.
-      0.15 * night + 0.01, 0.19 * night + 0.012, 0.31 * night + 0.02,
-      1 + dusk * 0.08, 1, 1 - warm * 0.38, 1 - warm * 0.75,
+      // Dusk: a rose-lavender sky bounce, so valleys in the low sun's shadow stay readable.
+      0.15 * night + 0.01 + 0.15 * dusk, 0.19 * night + 0.012 + 0.1 * dusk, 0.31 * night + 0.02 + 0.13 * dusk,
+      (1 + dusk * 0.08) * (1 - 0.55 * ov), 1, 1 - warm * 0.38 * (1 - ov), 1 - warm * 0.75 * (1 - ov),
     ]));
     // Boat and crew: the rig paddles with the strokes, leans and bobs.
     this.rig.drive(b, this.paused ? 0 : dt);
@@ -419,9 +438,13 @@ export class Game {
     surfDraw(R, this.surf, this.kit.cam.tx, this.kit.cam.tz, this.time);
     this.bridge.transform(this.cloudSlot, driftClouds(this.time, this.cloudMat ||= new Float32Array(16)));
     this.walker.draw();
-    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach]) s?.draw?.(R, this.labelText, dt);
+    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach, this.life, this.river, this.ashore]) s?.draw?.(R, this.labelText, dt);
+    this.juice?.draw(R, dt);
+    this.trails?.draw(R, this.labelText, dt);
     this.flowWater(dt);
+    this.juice?.preCamera(this.kit.cam);
     this.camera(dt);
+    this.juice?.postCamera(this.kit.cam, dt);
     this.bridge.rows("_f2_items", R.items.view(), 10);
     this.bridge.rows("_f2_points", R.points.view(), 10);
     this.bridge.rows("_f2_lines", R.lines.view(), 10);
@@ -433,7 +456,7 @@ export class Game {
   }
 
   // Scroll the water textures downstream and tint them (and the clouds) for the hour.
-  flowWater(dt) { this.waterTex.update(dt, this.night || 0, this.warm || 0); }
+  flowWater(dt) { const ov = this.overcast || 0; this.waterTex.update(dt, Math.max(this.night || 0, ov * 0.4), (this.warm || 0) * (1 - ov)); }
 
   camera(dt) {
     const b = this.boat, cam = this.kit.cam, s = this.camState;

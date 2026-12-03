@@ -95,6 +95,7 @@ export class Walker {
   }
 
   interact() {
+    if (this.game.ashore?.interact?.()) return true;
     const s = this.spot();
     if (!s) return false;
     const g = this.game;
@@ -115,6 +116,7 @@ export class Walker {
   tick(dt) {
     if (!this.active) return;
     const g = this.game, held = g.input.held, cam = g.kit.cam;
+    if (g.ashore?.busy) { this.vx = this.vz = 0; return; }   // fishing: stand still (game/ashore.js)
     const f = (held.has("forward") ? 1 : 0) - (held.has("back") ? 1 : 0);
     const r = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
     // Camera-relative: forward is away from the eye, right is screen-right.
@@ -127,6 +129,7 @@ export class Walker {
     this.vx = lerp(this.vx, mx * speed, clamp(dt * 10, 0, 1));
     this.vz = lerp(this.vz, mz * speed, clamp(dt * 10, 0, 1));
     const step = (nx, nz) => {
+      if (g.trails?.easy(nx, nz)) return this.standable(nx, nz);   // marked trails climb anything
       if (!this.standable(nx, nz) || this.blocked(nx, nz)) return false;
       const dh = heightAt(g.world, nx, nz) - this.y;
       return dh < STEP_UP * Math.max(0.05, Math.hypot(nx - this.x, nz - this.z)) + 0.05;
@@ -145,6 +148,7 @@ export class Walker {
       this.phase += dt * sp * 2.6;
     } else this.phase = lerp(this.phase, Math.round(this.phase / Math.PI) * Math.PI, clamp(dt * 8, 0, 1));
     const s = this.spot();
+    if (g.ashore?.promptAshore?.(s)) return;   // fishing, forage, the fire (game/ashore.js)
     const touch = g.input.touch;
     g.hud.prompt(g.hud.anyOpen() ? null : s ? `${touch ? `<button class="btn" id="p-spot">${s.label}</button>` : `<kbd>E</kbd> ${s.label}`}` : touch ? `<span class="small"><b>▲ ▼ ◀ ▶</b> walk · hold <b>▲</b> to run · drag to look</span>` : `<span class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · drag to look</span>`);
     const pb = document.getElementById("p-spot");

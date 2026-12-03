@@ -25,13 +25,23 @@ step, no npm install for the game or the server. Read `README.md`,
   `coach.js` (first-minutes coach and nudges), `progress.js` (ranks, gear,
   Wren's letters, river finds, the lighthouse), `save.js` (localStorage, see
   below) and `perf.js` (device tier).
+  0.3.0 added `ashore.js` + `fishing.js` (bank fishing, forage, the fire),
+  `trails.js` + `trail-layout.js` + `wildlife.js` (portages, lookouts,
+  animals), `river.js` (play waves, combat roll, rapid stamps; pure maths in
+  `sim/play.js`), `life.js` + `weather.js` + `folk.js` + `errands.js`
+  (weather, keepers and paddlers, the errand board), `juice.js` +
+  `settings.js` (spray, camera kicks, sounds; settings in `f2.settings.v1`)
+  and `insight/` (anonymous play stats; see `docs/insight.md`). Each new system
+  hooks into `game.js` through the tick/draw lists and into `save.js` with an
+  optional field. Notes per system are in `docs/fun-pass/`.
 - `web/src/render/` the bridge, static meshes (`meshes.js`), boats and crew
   (`boats.js`, `crew.js`) and water, spray and light effects (`effects.js`).
 - `web/src/net/` the live client (`net.js`), ghost codec, remote boats.
 - `web/src/ui/` HUD, input, panels, `badges.js` (journal badge art),
   `errors.js` (friendly error screens).
 - `server/` the dependency-free Node relay: WebSocket rooms, group races,
-  the ghost/board HTTP API. It imports `web/src/game/courses.js` to
+  the ghost/board HTTP API and `POST /api/river-log` (play stats; never
+  stores IPs, see `server/events.js`). It imports `web/src/game/courses.js` to
   gate-check ghosts.
 
 `world/` and `sim/` must never touch the DOM: the tests import them directly.

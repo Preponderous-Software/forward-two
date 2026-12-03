@@ -2,6 +2,68 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-03)
+
+A "more to do" release: life ashore, play on the water, a valley with weather
+and neighbours, and more feel in every stroke. 0.2.x saves load as they are;
+the new progress lives in new, optional save fields.
+
+### Ashore: camp life
+- Fish from the bank: walk to the water's edge and cast a line (E, the touch
+  button, or pad X). Watch the float, strike when it goes under, then reel
+  while keeping the tension in the green. 17 species across the three rivers,
+  Mirror Lake and the sea, by time of day, plus a legendary pike.
+- Forage blackberries, chanterelles, wild thyme and samphire near the camps;
+  ripe ones glint and regrow every half day.
+- Sit by the fire: cook catch and forage into meals that give a perk on the
+  river (Steady, Hearty, Mending), rest until morning, and serve the camp
+  cook's daily wish. A catch log with drawn fish tiles in the River Journal.
+
+### On foot: portages, lookouts and wildlife
+- Portages at the High Falls and the Throat: land above, carry the boat along
+  the yellow posts and launch below, or run it.
+- Lookout trails climb from four camps to Cloud Crag, Bright Knob, Gorge Rim
+  and Miller's Hill. Reaching the top pans the view, lifts the map fog and
+  names the places in sight; add a stone to the cairn.
+- Deer, herons, otters and eagles that bolt, fly or dive as you come near, with
+  a field guide in the journal.
+
+### On the water: play waves, the roll and rapid stamps
+- A standing wave sits at the foot of each whitewater stretch. Back-paddle
+  onto the foam to surf it, then stroke on the surge for spins, enders and
+  blunts; chain them for a combo up to x5.
+- Combat roll: after a capsize, stroke (or tap) as the rings meet to roll back
+  up instead of swimming.
+- Every rapid you leave is stamped S to D, with your best grade kept.
+
+### A living valley
+- Weather: rain showers that slowly raise the river, morning fog on Mirror
+  Lake and sea wind at Saltmouth. Timed races are never affected.
+- A named keeper at every camp, and paddlers travelling the rivers with
+  lanterns after dark.
+- Two errands a day on each camp's board (find, escort, get word somewhere,
+  the lighthouse run at night). Errands earn camp stars; three stars earn the
+  camp's pennant for your boat.
+
+### Feel
+- Spray off every stroke, over the bow in waves and big splashes on drops;
+  camera kicks and shake on drops and knocks (reduced-motion setting).
+- Rapids are heard before they are seen, gulls by the sea, chimes for finds
+  and feats, and a fanfare and confetti for medals.
+- The title card sits over the live valley; dusk and low-sun water are easier
+  on the eye.
+- Settings: volume, motion full/reduced, look normal/inverted.
+
+### Anonymous play stats
+- To learn where the game is fun and where people get stuck, the game sends a
+  few anonymous events (session length, runs, capsizes per rapid, first use of
+  each activity, errors) to the Forward Two relay. No names, no addresses, no
+  text. A one-time notice explains it, and Menu > Settings > "Share anonymous
+  play stats" turns it off at once. It is off under Do Not Track or Global
+  Privacy Control. Details: https://danielstephenson.dev/usage-reporting.
+- The relay stores accepted events in daily files and never stores IP
+  addresses; `tools/insight/report.mjs` turns them into one HTML page.
+
 ## 0.2.1 (2026-11-24)
 
 ### Feel

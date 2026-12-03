@@ -8,6 +8,8 @@ import { upgrade } from "./ws.js";
 import { Hub } from "./rooms.js";
 import { GhostStore } from "./ghosts.js";
 import { validCourse } from "./validate.js";
+import { EventLog, TraceForwarder, acceptBatch } from "./events.js";
+import { INSIGHT_PATHS, MAX_BODY as MAX_EVENTS_BODY } from "../web/src/net/insight-schema.js";
 
 export const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -45,7 +47,8 @@ function readBody(req, limit) {
   });
 }
 
-// opts: {data, static, hub (Hub options), postsPerMin (per IP, default 12), log}
+// opts: {data, static, hub (Hub options), postsPerMin (per IP, default 12),
+// eventsPerMin (play-stat batches per IP, default 20), trace ({url, key}), log}
 export function createApp(opts = {}) {
   const store = new GhostStore(opts.data || "./data", opts.courses || null);
   const hub = new Hub({ courses: opts.courses ? new Set(Object.keys(opts.courses)) : null, log: opts.log, ...(opts.hub || {}) });
@@ -66,6 +69,11 @@ export function createApp(opts = {}) {
     return req.socket.remoteAddress || "";
   };
   const posts = new Map(); // ip -> {n, reset}
+  // Play stats: the address is a rate-limit key in memory only, never stored.
+  const events = new EventLog(opts.data || "./data");
+  const trace = new TraceForwarder({ ...(opts.trace || {}), log });
+  const eventsPerMin = opts.eventsPerMin ?? 20;
+  const eventPosts = new Map(); // ip -> {n, reset}
   const conns = new Set();
 
   function postAllowed(ip) {
@@ -75,7 +83,28 @@ export function createApp(opts = {}) {
     return ++e.n <= postsPerMin;
   }
 
+  function eventsAllowed(ip) {
+    const t = Date.now(); let e = eventPosts.get(ip);
+    if (!e || t > e.reset) { e = { n: 0, reset: t + 60_000 }; eventPosts.set(ip, e); }
+    if (eventPosts.size > 10_000) for (const [k, v] of eventPosts) if (t > v.reset) eventPosts.delete(k);
+    return ++e.n <= eventsPerMin;
+  }
+
+  async function playStats(req, res) {
+    if (req.method !== "POST") return json(res, 405, { error: "method not allowed" });
+    if (!eventsAllowed(clientOf(req))) return json(res, 429, { error: "slow down" });
+    if (Number(req.headers["content-length"]) > MAX_EVENTS_BODY) { res.setHeader("Connection", "close"); return json(res, 413, { error: "too large" }); }
+    let body;
+    // Sent as text/plain (a simple request: no preflight, keepalive-safe), so
+    // the content type is not checked; the body must still be JSON.
+    try { body = JSON.parse(await readBody(req, MAX_EVENTS_BODY)); } catch (e) { return json(res, e.status || 400, { error: e.status ? "too large" : "bad json" }); }
+    const r = await acceptBatch({ log: events, trace }, req.headers, body);
+    if (r.status === 204) { res.writeHead(204, CORS); return res.end(); }
+    return json(res, r.status, r.body);
+  }
+
   async function api(req, res, url) {
+    if (INSIGHT_PATHS.includes(url.pathname)) return playStats(req, res);
     const m = url.pathname.match(/^\/api\/(ghosts|board)\/([^/]*)$/);
     if (!m) return json(res, 404, { error: "not found" });
     const [, kind, course] = m;
@@ -165,7 +194,7 @@ export function createApp(opts = {}) {
   beat.unref?.();
 
   return {
-    server, hub, store,
+    server, hub, store, events,
     listen(port = 8790, host) {
       return new Promise((ok, fail) => {
         server.once("error", fail);

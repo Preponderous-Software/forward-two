@@ -26,6 +26,25 @@ the map: travel is the game, and rhythm is how you get through the hard water.
 <p align="center"><img src="docs/media/map.png" width="560" alt="The map of the Long Water, with camps and landmarks found and the fog lifted where you've paddled"></p>
 <p align="center"><em>The map: camps, landmarks and rivers, with the fog lifting where you've been.</em></p>
 
+## New in 0.3.0
+
+| | |
+|---|---|
+| ![Fishing from the bank at Meadow Fork](docs/media/0.3.0/fishing.jpg) | ![The fire card: creel, recipes and the cook's wish](docs/media/0.3.0/fire.jpg) |
+| **Fish from the bank:** strike when the float goes under, then keep the line in the green. | **By the fire:** cook catch and forage into meals that help on the river. |
+| ![Surfing a play wave with a trick combo](docs/media/0.3.0/surf.jpg) | ![The combat roll ring after a capsize](docs/media/0.3.0/roll.jpg) |
+| **Play waves:** surf the foam and chain spins, enders and blunts. | **The roll:** stroke as the rings meet to come back up. |
+| ![The view from a lookout cairn, with places named](docs/media/0.3.0/lookout.jpg) | ![Deer by the river](docs/media/0.3.0/deer.jpg) |
+| **Lookout trails** climb to cairns that name the valley below. | **Wildlife** that bolts, flies or dives as you come near. |
+| ![Rain at a camp, with a keeper's forecast](docs/media/0.3.0/rain.jpg) | ![Spray over the raft on a drop](docs/media/0.3.0/drop.jpg) |
+| **Weather and neighbours:** rain, fog, sea wind, keepers and errands. | **Spray and splash** on every stroke, wave and drop. |
+
+Also new: portages round the High Falls and the Throat, rapid stamps, camp
+stars and pennants, settings for volume and motion, and anonymous play stats
+you can turn off (see the [changelog](CHANGELOG.md)). Each lane's notes and
+stills are under [docs/fun-pass/](docs/fun-pass/) and
+[docs/playtests/0.3.0/](docs/playtests/0.3.0/).
+
 ## New in 0.2.0
 
 | | |

@@ -2,6 +2,7 @@
 // stability and flow, toasts, and the menus' entry points.
 import { LEAD, WINDOW } from "../sim/rapids.js";
 import { badge, placeBadge } from "./badges.js";
+import { medalArt } from "./medal.js";
 
 const ICON = {
   forward: '<path d="M5 15l7-7 7 7"/>', back: '<path d="M5 9l7 7 7-7"/>',
@@ -54,7 +55,7 @@ export class Hud {
     const g = this.game;
     if (a.startsWith("emote:")) { g.net?.emote(a.slice(6)); g.others?.selfEmote?.(a.slice(6)); return; }
     if (a === "camera") { g.freeCamera = !g.freeCamera; this.toast(g.freeCamera ? "Free camera: drag to look around." : "Camera follows the boat."); return; }
-    if (a === "interact") { (g.places?.interact() || g.races?.interact() || g.jobs?.interact()); return; }
+    if (a === "interact") { (g.trails?.interact() || g.places?.interact() || g.races?.interact() || g.jobs?.interact()); return; }
     if (a === "race") { g.races?.interact(); return; }
     const open = Object.entries(this.panels).find(([, p]) => p.isOpen && p.isOpen());
     if (open && (open[0] === a || a === "menu")) { open[1].close(); return; }
@@ -67,27 +68,30 @@ export class Hud {
   intro() { if (this.game.params.get("skip") !== "1") this.panels.title?.open(); }
 
   discovery(p) {
-    this.card(`${placeBadge(p)}<div class="kicker">${p.kind ? "Landmark found" : "Camp found"}</div><b>${p.name}</b><span>${p.blurb || ""}</span>`);
-    this.game.audio?.judgment?.("perfect");
+    this.card(`${placeBadge(p)}<div class="kicker">${p.kind ? "Landmark found" : "Camp found"}</div><b>${p.name}</b><span>${p.blurb || ""}</span>`, null);
+    if (this.game.juice) this.game.juice.celebrate("find"); else this.game.audio?.judgment?.("perfect");
   }
 
-  featCard(f) { this.card(`${badge(f.icon, true, { feat: true })}<div class="kicker">Feat</div><b>${f.name}</b><span>${f.text}</span>`); }
+  featCard(f) { this.game.juice?.celebrate("feat"); this.card(`${badge(f.icon, true, { feat: true })}<div class="kicker">Feat</div><b>${f.name}</b><span>${f.text}</span>`, null); }
 
   raceResult(c, t, medal, pb) {
     const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1);
-    this.card(`<div class="kicker">${c.name}</div><b>${m ? m + ":" + s.padStart(4, "0") : s + " s"}${medal ? " · " + medal : ""}</b><span>${pb ? "Personal best!" : "Not your best."}</span>`);
+    this.card(`${medalArt(medal)}<div class="kicker">${c.name}</div><b>${m ? m + ":" + s.padStart(4, "0") : s + " s"}${medal ? " · " + medal : ""}</b><span>${pb ? "Personal best!" : "Not your best."}</span>`, medal ? null : "toast");
+    if (medal) this.game.juice?.celebrate(medal);
   }
 
   // Cards queue, so a discovery, a feat and a letter arriving together each get their turn.
-  card(html) {
+  // sound: the chime when it shows (audio/sfx.js); null when the caller plays its own.
+  card(html, sound = "rank") {
     const now = performance.now(), at = Math.max(now, this.cardFree || 0);
     if (at - now > 14000) { const t = document.createElement("div"); t.innerHTML = html; this.toast([...t.children].map((e) => e.textContent).join(" · "), 5); return; }
     this.cardFree = at + 4500;
-    if (at > now) { setTimeout(() => this.showCard(html), at - now); return; }
-    this.showCard(html);
+    if (at > now) { setTimeout(() => this.showCard(html, sound), at - now); return; }
+    this.showCard(html, sound);
   }
 
-  showCard(html) {
+  showCard(html, sound = null) {
+    if (sound) this.game.audio?.play?.(sound);
     const el = document.createElement("div");
     el.className = "cardpop"; el.innerHTML = html;
     this.root.appendChild(el);
@@ -99,6 +103,7 @@ export class Hud {
   toast(text, secs = 3.2) {
     const el = document.createElement("div");
     el.className = "toast"; el.textContent = text;
+    this.game.audio?.play?.("toast");
     this.$("h-toasts").appendChild(el);
     setTimeout(() => el.classList.add("out"), secs * 1000);
     setTimeout(() => el.remove(), secs * 1000 + 600);
@@ -107,6 +112,7 @@ export class Hud {
   flash(text, secs = 1.6) { const f = this.$("h-flash"); f.textContent = text; f.classList.add("on"); this.flashT = secs; }
 
   prompt(html) {
+    if (this.game.trails?.prompt) html = this.game.trails.prompt;   // a portage or cairn in reach wins
     const p = this.$("h-prompt");
     if (this.promptHtml === html) return;
     this.promptHtml = html;
@@ -195,7 +201,7 @@ export class Hud {
     if (this.shakeT > 0) {
       this.shakeT = Math.max(0, this.shakeT - dt);
       const a = this.shakeT * 14;
-      g.canvas.style.transform = `translate(${(Math.random() - 0.5) * a}px, ${(Math.random() - 0.5) * a}px)`;
+      if (!g.juice?.reduceMotion) g.canvas.style.transform = `translate(${(Math.random() - 0.5) * a}px, ${(Math.random() - 0.5) * a}px)`;
       this.$("h-vig").style.opacity = Math.min(0.8, this.shakeT * 2);
     } else if (g.canvas.style.transform) { g.canvas.style.transform = ""; this.$("h-vig").style.opacity = 0; }
     for (const p of Object.values(this.panels)) p.update?.(dt);

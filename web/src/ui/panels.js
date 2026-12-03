@@ -5,6 +5,8 @@ import { CAMPS, LANDMARKS } from "../game/places.js";
 import { BOATS } from "../sim/boat.js";
 import { fmt } from "../game/races.js";
 import { ART, badge, placeBadge } from "./badges.js";
+import { statsRow, wireStats } from "../game/insight/menu.js";
+import { settingsHtml, bindSettings } from "./settings-ui.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -85,7 +87,8 @@ export class MenuPanel extends Panel {
         <button class="btn ghost" id="m-cam">Camera: ${g.freeCamera ? "free" : "follows boat"}</button>
         <button class="btn ghost" id="m-snd">Sound: ${g.audio?.muted ? "off" : "on"}</button>
         <button class="btn ghost" id="m-q">Quality: ${["low", "medium", "high"][g.kit.quality]}</button>
-      </div>
+      </div>${settingsHtml(g)}
+      ${statsRow()}
       <h3>Game</h3>
       <div class="row"><button class="btn ghost" id="m-save">Save now</button><button class="btn ghost" id="m-new">New game…</button><a class="btn ghost" href="https://github.com/Preponderous-Software/forward-two" target="_blank" rel="noopener">About</a></div>
       <p class="small">Forward Two is the sequel to <a href="https://github.com/McElyea/forward-one" target="_blank" rel="noopener" style="color:inherit">Forward One</a> by Jon McElyea. Built on Strata. MIT licensed.</p></div>`;
@@ -98,6 +101,8 @@ export class MenuPanel extends Panel {
     $("#m-cam").onclick = () => { g.freeCamera = !g.freeCamera; this.render(); };
     $("#m-snd").onclick = () => { g.audio?.setMuted?.(!g.audio.muted); this.render(); };
     $("#m-q").onclick = () => { g.kit.setQuality((g.kit.quality + 1) % 3); this.render(); };
+    wireStats(this.el, () => this.render());
+    bindSettings(this.el, g, () => this.render());
     $("#m-save").onclick = () => { g.save.write(); g.hud.toast("Saved."); };
     $("#m-new").onclick = () => { if (confirm("Start over? Your journal and pay will be lost.")) { if (g.save.wipe() === false) { g.hud.toast(g.save.readOnly === "newer" ? "This save is from a newer version of the game; open it there. Nothing was changed." : g.save.readOnly === "other-world" ? "The save here belongs to another world, so nothing was changed." : "Couldn't keep a copy of your save (storage full), so nothing was changed.", 5); return; } location.search = "?new=1"; } };
   }
@@ -116,7 +121,7 @@ export class CampPanel extends Panel {
     if (this.tab === "camp") body = `<p>${esc(c.blurb)}</p><div class="row"><button class="btn" id="c-rest">Rest until ${g.night > 0.5 ? "morning" : "evening"}</button><span class="small">Repairs your boat and saves.</span></div><p class="small">Hull ${(g.boat.hull * 100).toFixed(0)}% · Pay ${g.journal.pay}</p>`;
     if (this.tab === "boats") body = `<div class="tiles">${Object.entries(BOATS).map(([k, b]) => `<button class="tile ${g.boat.kind === k ? "sel" : ""}" data-boat="${k}">${boatArt(k, k === g.boat.kind && g.colour ? g.colour : b.colour)}<b>${b.name}</b>${owned.has(k) ? (g.boat.kind === k ? "in use" : "take it") : `<span class="price">${prices[k]} pay</span>`}<span class="stats" aria-label="speed ${Math.round(b.top / 2)}, turn ${Math.round(b.turn * 2)}, steady ${Math.round(b.stability * 3)}, cargo ${b.cargo}"><span>speed</span>${pips(Math.round(b.top / 2))}<span>turn</span>${pips(Math.round(b.turn * 2))}<span>steady</span>${pips(Math.round(b.stability * 3))}<span>cargo</span>${pips(b.cargo)}</span></button>`).join("")}</div>`;
     if (this.tab === "gear") body = g.progress?.gearHtml() || "";
-    if (this.tab === "jobs") body = (g.jobs.active ? `<div class="list"><div class="item"><span>Carrying ${esc(g.jobs.active.good)} to ${esc(g.jobs.active.toName)}</span><button class="btn ghost" id="c-drop">Leave it</button></div></div>` : "") +
+    if (this.tab === "jobs") body = (g.errands?.boardHtml?.(c) || "") + (g.jobs.active ? `<div class="list"><div class="item"><span>Carrying ${esc(g.jobs.active.good)} to ${esc(g.jobs.active.toName)}</span><button class="btn ghost" id="c-drop">Leave it</button></div></div>` : "") +
       `<div class="list" style="margin-top:10px">${jobs.map((j, i) => `<div class="item"><span>${j.label ? `<b>${esc(j.label)}</b>` : `<b>${esc(j.good)}</b> to ${esc(j.toName)}`} <span class="tag">${j.dist} m</span>${j.kind && j.kind !== "delivery" ? `<span class="tag">${j.kind}</span>` : ""}${j.upstream ? '<span class="tag">upstream</span>' : ""}${j.fragile ? '<span class="tag">fragile</span>' : ""}<br><span class="small">${j.hours} hours · ${j.pay} pay</span></span><button class="btn" data-job="${i}" ${g.jobs.active ? "disabled" : ""}>Take</button></div>`).join("")}</div>`;
     if (this.tab === "shuttle") body = shuttle.length ? `<p class="small">The shuttle truck drives you and your boat to any camp you've found. It takes a few hours.${g.jobs.active ? " The driver takes half the pay for your job." : ""}</p><div class="list">${shuttle.map((x) => `<div class="item"><span>${esc(x.name)}${g.journal.has(x.id) ? "" : ' <span class="tag">Wren\'s letter</span>'}</span><button class="btn" data-go="${x.id}">Go</button></div>`).join("")}</div>` : `<p>Find other camps first. The truck only goes where you've been.</p>`;
     this.el.innerHTML = `<div class="card"><button class="btn ghost close" data-x>Push off</button><h2>${esc(c.name)}</h2><div class="row" style="margin-bottom:12px">${tabs}</div>${body}</div>`;
@@ -133,6 +138,7 @@ export class CampPanel extends Panel {
     this.el.querySelectorAll("[data-gear]").forEach((b) => (b.onclick = () => { g.progress?.buy(b.dataset.gear); this.render(); }));
     this.el.querySelectorAll("[data-light]").forEach((b) => (b.onclick = () => { g.progress?.fund(); this.render(); }));
     this.el.querySelectorAll("[data-job]").forEach((b) => (b.onclick = () => { g.jobs.take(jobs[+b.dataset.job]); this.render(); }));
+    if (this.tab === "jobs") g.errands?.bindBoard?.(this.el, c, () => this.render());
     const drop = this.el.querySelector("#c-drop"); if (drop) drop.onclick = () => { g.jobs.abandon(); this.render(); };
     this.el.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { g.shuttleTo(g.places.camps.find((x) => x.id === b.dataset.go)); this.close(); }));
   }
@@ -149,6 +155,8 @@ export class JournalPanel extends Panel {
     this.el.innerHTML = `<div class="card"><button class="btn ghost close" data-x>Close</button><h2>River Journal</h2>
       <div class="chips" aria-label="${j.found.size} of ${places.length} places, ${j.feats.size} of ${FEATS.length} feats, ${j.pay} pay, ${j.deliveries} deliveries">${chip("map", j.found.size, places.length, "#8be0ff")}${chip("medal", j.feats.size, FEATS.length, "#ffd166")}${chip("crate", j.deliveries, 0, "#c49a6c")}<span class="chip pay"><b>${j.pay}</b><i>pay</i></span></div>
       ${g.progress?.journalHtml?.(badge) || ""}
+      ${g.ashore?.journalHtml?.() || ""}
+      ${g.trails?.journalHtml?.(badge) || ""}
       <h3>Places</h3><div class="tiles">${places.map((p) => tile(j.has(p.id), placeBadge(p, j.has(p.id)), j.has(p.id) ? p.name : "Unknown", j.has(p.id) ? p.blurb : "Not found yet")).join("")}</div>
       <h3>Feats</h3><div class="tiles">${FEATS.map((f) => tile(j.feats.has(f.id), badge(f.icon, j.feats.has(f.id), { feat: true }), f.name, f.text)).join("")}</div>
       <h3>Races</h3><div class="list">${races}</div></div>`;
@@ -234,6 +242,7 @@ export class MapPanel extends Panel {
       ctx.fillStyle = "#ffe"; ctx.strokeStyle = "#000a"; ctx.lineWidth = 3; ctx.strokeText(l.name, l.x * k, l.z * k + 22); ctx.fillText(l.name, l.x * k, l.z * k + 22);
     }
     g.progress?.drawMap?.(ctx, k);
+    g.trails?.drawMap?.(ctx, k);
     const d = g.jobs.dest();
     if (d) { ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(d.x * k, d.z * k, 16 + Math.sin(g.time * 4) * 3, 0, Math.PI * 2); ctx.stroke(); }
     for (const p of g.net?.players?.values?.() || []) {

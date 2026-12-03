@@ -13,7 +13,7 @@
 // - each write is read back and compared, a failed write (quota, blocked
 //   storage) leaves the previous save in place and is reported once;
 // - the game writes when the page is hidden (phones kill background tabs).
-// - fields added since 0.1.0 (day, progress, journal.night, jobs.taken) are
+// - fields added since 0.1.0 (day, progress, journal.night, jobs.taken, life) are
 //   optional: a save without them loads with defaults (tests/progress.test.js).
 //
 // Every storage access is wrapped: a private window or blocked storage just
@@ -65,7 +65,7 @@ export function normalizeSave(raw, opts = {}) {
   if (d.colour != null && !(Array.isArray(d.colour) && d.colour.length === 3 && d.colour.every((c) => fin(c) && c >= 0 && c <= 1))) {
     d.colour = null; fixed.push("colour");
   }
-  for (const k of ["journal", "jobs", "races"]) if (d[k] != null && !isObj(d[k])) drop(k);
+  for (const k of ["journal", "jobs", "races", "life", "river", "ashore", "trails"]) if (d[k] != null && !isObj(d[k])) drop(k);
   if (isObj(d.journal)) {
     const j = d.journal = { ...d.journal };
     for (const k of ["found", "feats", "visited"]) if (j[k] != null && !Array.isArray(j[k])) { delete j[k]; fixed.push(`journal.${k}`); }
@@ -190,7 +190,11 @@ export class Save {
     step("jobs", () => g.jobs?.restore(d.jobs));
     step("day", () => { if (fin(d.day) && d.day >= 0) g.dayCount = Math.floor(d.day); });
     step("races", () => g.races?.restore(d.races));
+    step("river", () => g.river?.restore(d.river));
+    step("ashore", () => g.ashore?.restore(d.ashore));
     step("progress", () => { g.progress?.restore(d.progress); if (g.boat) g.progress?.fit(g.boat); });
+    step("life", () => g.life?.restore(d.life));
+    step("trails", () => g.trails?.restore(d.trails));
   }
 
   data() {
@@ -199,7 +203,7 @@ export class Save {
     return {
       v: VERSION, seed: g.world.seed, boat: b.kind, pos, clock: g.clock, day: Math.floor(g.dayCount || 0), hull: b.hull,
       boatsOwned: [...(g.boatsOwned || ["raft"])], colour: g.colour || null,
-      journal: g.journal.data(), jobs: g.jobs?.data(), races: g.races?.data(), progress: g.progress?.data(), at: Date.now(),
+      journal: g.journal.data(), jobs: g.jobs?.data(), races: g.races?.data(), progress: g.progress?.data(), life: g.life?.data(), river: g.river?.data() ?? this.base?.river, ashore: g.ashore?.data(), ...(g.trails ? { trails: g.trails.data() } : {}), at: Date.now(),
     };
   }
 

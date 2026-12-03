@@ -1,0 +1,32 @@
+/* Fun pass (juice): loaded by game/juice.js, so game.css stays untouched. */
+
+/* Title: the live valley drifts behind the card instead of a dimmed blur. */
+.panel.title { background: linear-gradient(to top, rgba(3,10,14,.72), rgba(3,10,14,.18) 55%, rgba(3,10,14,0)); backdrop-filter: none; -webkit-backdrop-filter: none; align-items: flex-end; justify-content: flex-start; padding: clamp(12px, 4vw, 48px); }
+.panel.title .title-card { width: min(620px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.45); animation: title-in .8s cubic-bezier(.2,.9,.3,1) backwards; }
+.panel.title .title-card h1 { font-size: clamp(36px, 7vw, 64px); background: linear-gradient(180deg, #fff6e0 30%, #ffd166 70%, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #0007); text-shadow: none; }
+.panel.title #t-go { font-size: 18px; padding: 12px 26px; animation: go-pulse 2.4s ease-in-out 1s infinite; }
+@keyframes title-in { from { transform: translateY(24px); opacity: 0; } }
+@keyframes go-pulse { 0%, 100% { box-shadow: 0 0 0 0 #ff7a2f00; } 50% { box-shadow: 0 0 0 8px #ff7a2f40; } }
+
+/* Cards (finds, feats, medals) land with a little bounce; medals swing in. */
+.cardpop.on { animation: card-pop .45s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes card-pop { from { transform: translate(-50%, -12px) scale(.86); } to { transform: translate(-50%, 0) scale(1); } }
+.cardpop .medal-art { justify-self: center; margin: -4px 0 2px; filter: drop-shadow(0 4px 10px #0008); }
+.cardpop.on .medal-art { animation: medal-swing 1.1s cubic-bezier(.2,1.4,.4,1) both; transform-origin: 50% 0; }
+@keyframes medal-swing { 0% { transform: translateY(-30px) rotate(-25deg) scale(.6); opacity: 0; } 40% { opacity: 1; } 60% { transform: rotate(9deg); } 100% { transform: none; } }
+.medal-art.gold { filter: drop-shadow(0 0 14px #ffd16688) drop-shadow(0 4px 10px #0008); }
+
+/* Toasts slide in rather than pop. */
+.toast { animation: toast-in .35s cubic-bezier(.2,.9,.3,1) backwards; }
+@keyframes toast-in { from { transform: translateX(30px); opacity: 0; } }
+
+/* Settings row in the menu. */
+.juice-settings { margin-top: 8px; align-items: center; }
+.juice-settings .vol { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-dim); }
+.juice-settings .vol svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.juice-settings input[type=range] { width: min(160px, 36vw); accent-color: var(--accent); height: 28px; }
+.juice-settings .vol span { min-width: 3.2em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel.title .title-card, .panel.title #t-go, .cardpop.on, .cardpop.on .medal-art, .toast { animation: none; }
+}
