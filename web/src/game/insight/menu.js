@@ -14,7 +14,7 @@ const LOCKED = {
 export function statsRow() {
   const s = insight.status();
   const label = s.locked ? (LOCKED[s.locked] || "off") : s.on ? "on" : "off";
-  return `<div class="row"><button class="btn ghost" id="m-stats" role="switch" aria-checked="${s.on}"${s.locked ? " disabled" : ""}>Share anonymous play stats: ${label}</button><a class="small" href="${LEARN_MORE}" target="_blank" rel="noopener" style="color:inherit">What's shared</a></div>`;
+  return `<div class="row" style="margin-top:8px"><button class="btn ghost" id="m-stats" role="switch" aria-checked="${s.on}"${s.locked ? " disabled" : ""}>Share anonymous play stats: ${label}</button><a class="small" href="${LEARN_MORE}" target="_blank" rel="noopener" style="color:inherit">What's shared</a></div>`;
 }
 
 export function wireStats(root, rerender) {

@@ -129,7 +129,7 @@ function funnel(steps) {
 }
 
 function histogram(h) {
-  const max = Math.max(1, ...h.map((b) => b.n)), W = 560, H = 180, bw = W / h.length;
+  const max = Math.max(1, ...h.map((b) => b.n)), W = 360, H = 200, bw = W / h.length;
   const cols = h.map((b, i) => {
     const bh = b.n / max * (H - 40), x = i * bw + 6, y = H - 24 - bh;
     return `<g><title>${esc(b.label)}: ${b.n} sessions</title><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 12).toFixed(1)}" height="${Math.max(0, bh).toFixed(1)}" rx="4" class="mark"/><text x="${(x + (bw - 12) / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" class="val">${b.n}</text><text x="${(x + (bw - 12) / 2).toFixed(1)}" y="${H - 6}" class="axis">${esc(b.label)}</text></g>`;
@@ -147,7 +147,7 @@ export function riverMap(sum, { seed = 1, preset = "small" } = {}) {
     // Outline: left bank out, right bank back.
     const left = pts.map((p) => P(p.x - p.tz * p.width / 2, p.z + p.tx * p.width / 2));
     const right = pts.map((p) => P(p.x + p.tz * p.width / 2, p.z - p.tx * p.width / 2)).reverse();
-    return `<polygon points="${[...left, ...right].join(" ")}" class="water"/><polyline points="${pts.map((p) => P(p.x, p.z)).join(" ")}" class="thalweg"/>`;
+    return `<polyline points="${pts.map((p) => P(p.x, p.z)).join(" ")}" class="thalweg"/><polygon points="${[...left, ...right].join(" ")}" class="water"/>`;
   }).join("");
   const lk = w.lake, lake = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * Math.PI * 2, R = lk.radiusAt(a); return P(lk.cx + Math.cos(a) * R, lk.cz + Math.sin(a) * R); }).join(" ");
   // Heat: ghost samples binned on a 60 x 60 grid, log-scaled.
@@ -175,7 +175,10 @@ export function riverMap(sum, { seed = 1, preset = "small" } = {}) {
     const s = r.samples[Math.round(p.f * (r.samples.length - 1))];
     return { x: s.x, z: s.z };
   };
-  const labels = CAMPS.map((c) => { const q = at(c); return `<g class="place"><circle cx="${(q.x * k).toFixed(1)}" cy="${(q.z * k).toFixed(1)}" r="4"/><text x="${(q.x * k + 7).toFixed(1)}" y="${(q.z * k + 4).toFixed(1)}">${esc(c.name)}</text></g>`; }).join("");
+  const labels = CAMPS.map((c) => {
+    const q = at(c), right = q.x * k > V - 160;   // labels near the right edge read leftwards
+    return `<g class="place"><circle cx="${(q.x * k).toFixed(1)}" cy="${(q.z * k).toFixed(1)}" r="4"/><text x="${(q.x * k + (right ? -7 : 7)).toFixed(1)}" y="${(q.z * k + 4).toFixed(1)}"${right ? ' text-anchor="end"' : ""}>${esc(c.name)}</text></g>`;
+  }).join("");
   return `<svg class="map" viewBox="0 0 ${V} ${V}" role="img" aria-label="Map of the rivers with ghost paths and capsizes"><rect width="${V}" height="${V}" class="land"/>${rivers}<polygon points="${lake}" class="water"/>${heat}${dots}${labels}</svg>`;
 }
 
@@ -200,8 +203,8 @@ main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}h1{margin:0 0 4px;fon
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.tile span{display:block;color:var(--dim);font-size:13px}.tile b{font-size:24px;font-variant-numeric:tabular-nums}
 .bar-row,.f-row{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:10px;align-items:center;padding:3px 0}.bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{height:12px}.bt i{display:block;height:100%;background:var(--mark);border-radius:0 4px 4px 0;min-width:2px}.bv{font-variant-numeric:tabular-nums;text-align:right}.bv small{color:var(--dim);display:block;font-size:11px}
 .bar-row:hover .bt i,.f-row:hover .bt i{filter:brightness(1.15)}
-.empty{color:var(--dim)}svg{width:100%;height:auto;display:block}.hist .mark{fill:var(--mark)}.hist .val{fill:var(--ink);font-size:12px;text-anchor:middle}.hist .axis{fill:var(--dim);font-size:11px;text-anchor:middle}.hist .base{stroke:var(--line)}
-.map .land{fill:var(--land)}.map .water{fill:var(--water)}.map .thalweg{fill:none;stroke:var(--thal);stroke-width:1}.map .h0{fill:var(--h0);opacity:.75}.map .h1{fill:var(--h1);opacity:.8}.map .h2{fill:var(--h2);opacity:.85}.map .h3{fill:var(--h3);opacity:.9}.map .h4{fill:var(--h4)}
+.empty{color:var(--dim)}svg{width:100%;height:auto;display:block}.hist .mark{fill:var(--mark)}.hist .val{fill:var(--ink);font-size:13px;text-anchor:middle}.hist .axis{fill:var(--dim);font-size:10px;text-anchor:middle}.hist .base{stroke:var(--line)}
+.map .land{fill:var(--land)}.map .water{fill:var(--water)}.map .thalweg{fill:none;stroke:var(--water);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.map .h0{fill:var(--h0);opacity:.75}.map .h1{fill:var(--h1);opacity:.8}.map .h2{fill:var(--h2);opacity:.85}.map .h3{fill:var(--h3);opacity:.9}.map .h4{fill:var(--h4)}
 .map .capsize{fill:var(--caps);fill-opacity:.55;stroke:var(--surface);stroke-width:2}.map .place circle{fill:var(--ink)}.map .place text{fill:var(--ink);font-size:13px;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--dim);font-size:13px;margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600;font-size:13px}.scroll{overflow-x:auto}
