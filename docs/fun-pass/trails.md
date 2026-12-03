@@ -80,4 +80,4 @@ a 0.2.1-shaped save (`tests/trails.test.js`).
 - No sounds for animals or the cairn (juice lane owns audio).
 
 ## Screenshots
-`docs/playtests/0.3.0/trails/` (headless; tiny world 01-11, small world a1-a7).
+`docs/playtests/0.3.0/trails/`: tiny world 01, 04-06 (portage ahead, put-in, relaunch, trailhead); small world a1 (carrying a canoe), a2-a4 (summit reveal and named view), a5 (your stone on the cairn), a6-* (deer, heron, otter, eagle), a7 (heron in flight).
