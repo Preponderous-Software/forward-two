@@ -6,7 +6,7 @@
 import { fbm, ridged, smoothstep, lerp, clamp } from "./noise.js";
 import { buildRivers, LAKE, SEA_LEVEL } from "./rivers.js";
 import { hash2 } from "./rng.js";
-import { buildCoast, coastHeight, caveOpenAt, TIDE_MAX } from "./coast.js";
+import { buildCoast, coastGrid, coastHeight, caveOpenAt, TIDE_MAX } from "./coast.js";
 
 export const PRESETS = {
   full: { n: 1025, cell: 3 },
@@ -106,6 +106,7 @@ export function buildGrids(skel, onProgress = null) {
   // Cells the tide reaches (world/coast.js): 1 sea or shore, 2 + k cave k.
   const tidal = new Uint8Array(N);
   const coast = skel.coast, cz = { h: 0, reach: 600, cave: 0 };
+  if (coast) coast.grid = coastGrid(coast, n, cell);   // the shore per grid diagonal
   for (let j = 0; j < n; j++) {
     if ((j & 63) === 0) report(0.2 + 0.5 * j / n, "Mountains");
     for (let i = 0; i < n; i++) {

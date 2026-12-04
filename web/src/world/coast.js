@@ -138,6 +138,18 @@ function cliffiness(C, y) {
   for (const h of C.heads) c = Math.max(c, gauss((y - h.y) / (h.w * 1.6)));
   return clamp(c, 0, 1);
 }
+const cliffTop = (C, y) => 13 + 7 * (fbm(y / (90 * C.k), 4.2, C.seed + 603, 2) * 0.5 + 0.5);
+
+// The y-only parts of the coast for every diagonal (i - j) of an n x n grid
+// of `cell` metres: terrain.js builds this once before its cell loop.
+export function coastGrid(C, n, cell) {
+  const m = 2 * n - 1, shore = new Float64Array(m), cliff = new Float64Array(m), top = new Float64Array(m);
+  for (let q = 0; q < m; q++) {
+    const y = (q - (n - 1)) * cell * R2;
+    shore[q] = C.shoreAt(y); cliff[q] = cliffiness(C, y); top[q] = cliffTop(C, y);
+  }
+  return { n, cell, shore, cliff, top };
+}
 
 // The coast's ground at (x, z): `h` is the inland ground (terrain.js's base
 // height), `d` the distance to the nearest river sample and `level`, `half`
@@ -149,14 +161,18 @@ export function coastHeight(C, x, z, h, d, out, level = Infinity, half = 0) {
   out.h = h; out.reach = 600; out.cave = 0;
   const S = C.size, y = (x - z) * R2, e = (2 * S - x - z) * R2;
   if (e > C.zoneE) return out;
-  const shore = C.shoreAt(y), s = shore - e;          // > 0 out to sea
-  const c = cliffiness(C, y);
+  // The shore, its cliffs and their tops depend on y alone: on the grid
+  // (coastGrid) they are looked up per diagonal, not worked out per cell.
+  const G = C.grid, gi = G ? (x - z) / G.cell + G.n - 1 : -1;
+  const exact = G && gi === Math.round(gi);
+  const shore = exact ? G.shore[gi] : C.shoreAt(y), s = shore - e;          // > 0 out to sea
+  const c = exact ? G.cliff[gi] : cliffiness(C, y);
   let p, w;
   if (s > 0) {
     p = Math.max(-16, lerp(-s * 0.035, -3.5 - s * 0.045, c));
     w = 1;
   } else {
-    const q = -s, top = (13 + 7 * (fbm(y / (90 * C.k), 4.2, C.seed + 603, 2) * 0.5 + 0.5)) * Math.min(1, 0.4 + q / 30);
+    const q = -s, top = (exact ? G.top[gi] : cliffTop(C, y)) * Math.min(1, 0.4 + q / 30);
     p = lerp(q * 0.035, lerp(-3.5, top, smoothstep(0, 7 * C.k, q)) + q * 0.02, c);
     w = 1 - smoothstep(60 * C.k, 240 * C.k, q);
     h = Math.max(h, 4 + q * 0.05);   // never a hollow below the sea behind the coast
@@ -172,7 +188,9 @@ export function coastHeight(C, x, z, h, d, out, level = Infinity, half = 0) {
   if (level <= 0.7 && d < half + 1.5) p = Math.min(p, -3);
   // Islands: cliff-girt domes with a shelf of shallows round them.
   for (const I of C.islands) {
-    const dy = y - I.y, de = e - I.e, cr = Math.cos(I.rot), sr = Math.sin(I.rot);
+    const dy = y - I.y, de = e - I.e, reach = 2 * Math.max(I.ra, I.rb);
+    if (dy > reach || dy < -reach || de > reach || de < -reach) continue;
+    const cr = Math.cos(I.rot), sr = Math.sin(I.rot);
     const ua = (dy * cr - de * sr) / I.ra, ub = (dy * sr + de * cr) / I.rb, r0 = Math.hypot(ua, ub);
     if (r0 > 2) continue;
     const rho = r0 / (1 + 0.16 * fbm(Math.atan2(ub, ua) * 1.3 + I.y * 0.01, 2.2, C.seed + 604, 2));
