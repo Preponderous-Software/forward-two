@@ -42,6 +42,9 @@ export const FEATS = [
   // 0.4.0: the fishmonger and fishing from the boat.
   { id: "fishmonger", name: "Fishmonger", text: "Sell ten fish at the Saltmouth market.", icon: "scales" },
   { id: "boat-catch", name: "Over the Side", text: "Land a fish from your boat.", icon: "boatrod" },
+  // 0.5.0: tackle and boat paint (game/tackle.js; badge art in ui/tackleart.js).
+  { id: "angler-kit", name: "Well Kitted Angler", text: "Own every rod and every lure.", icon: "tacklebox" },
+  { id: "fresh-paint", name: "Fresh Paint", text: "Paint your boat at a boat rack.", icon: "paintpot" },
 ];
 
 export class Journal {
