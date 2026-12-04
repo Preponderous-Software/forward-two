@@ -5,6 +5,7 @@ import {
   cleanName, cleanColour, cleanBoat, cleanRoom, cleanSeed, cleanState,
   validCourse, validEmote, validRaceMs,
 } from "./validate.js";
+import { Parties } from "./party.js";   // co-op: parties, descents, the shared fire (0.5.0)
 
 export const DEFAULTS = {
   maxPerRoom: 32,
@@ -28,6 +29,7 @@ export class Hub {
     this.now = opts.now || (() => Date.now());
     this.rooms = new Map();   // key -> Room
     this.nextId = 1;
+    this.party = new Parties(this, opts.party || {});   // co-op (server/party.js)
     this.timer = setInterval(() => this.tick(), this.o.tickMs);
     this.timer.unref?.();
   }
@@ -97,7 +99,9 @@ export class Hub {
       case "race-ready": return this.raceReady(c, m.course);
       case "race-finish": return this.raceFinish(c, m.course, m.ms);
       case "bye": return c.conn.close(1000, "bye");
-      default: return this.strike(c, "unknown type");
+      default:
+        if (this.party.handles(m.t)) return this.party.onMessage(c, m);   // co-op (server/party.js)
+        return this.strike(c, "unknown type");
     }
   }
 
@@ -138,6 +142,7 @@ export class Hub {
     const room = c.room, p = c.player;
     if (!room || !p) return;
     c.room = null;
+    this.party.leave(room, p);   // co-op: leaves the party, ends their part of a run
     room.players.delete(p.id);
     for (const r of room.races.values()) { r.ready.delete(p.id); r.racers?.delete(p.id); }
     this.broadcast(room, { t: "leave", id: p.id });
@@ -206,6 +211,7 @@ export class Hub {
     const t = this.now();
     for (const room of this.rooms.values()) {
       this.tickRaces(room, t);
+      this.party.tick(room, t);   // co-op runs time out like races
       const list = [];
       for (const p of room.players.values()) if (p.dirty) { p.dirty = false; list.push({ id: p.id, ...p.state }); }
       if (list.length) this.broadcast(room, { t: "states", at: t, list });

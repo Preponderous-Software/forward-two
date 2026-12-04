@@ -130,6 +130,7 @@ export class Game {
     try { const { Trails } = await import("./trails.js"); this.trails = new Trails(this); } catch (e) { console.warn("trails", e); }   // portages, lookouts, wildlife
     try { const { Tide } = await import("./tide.js"); this.tide = new Tide(this); } catch (e) { console.warn("tide", e); }   // 0.5.0 coast: tide, sea caves, swell, Wren's coast errands
     try { const { Expedition } = await import("./expedition.js"); this.expedition = new Expedition(this); } catch (e) { console.warn("expedition", e); }   // expedition: source to sea (game/expedition.js)
+    try { const { Coop } = await import("./coop.js"); this.coop = new Coop(this); } catch (e) { console.warn("coop", e); }   // co-op: parties, descents, the shared fire (game/coop.js)
     this.canvas.addEventListener("pointerdown", () => { this.camState.freeUntil = performance.now() + 4000; });
     this.canvas.addEventListener("wheel", () => { this.camState.freeUntil = performance.now() + 4000; }, { passive: true });
     this.boatsOwned = new Set(["raft"]);
@@ -184,6 +185,7 @@ export class Game {
     const now = this.time;
     if (this.paused || this.walker?.active) return;
     if (this.ashore?.cast?.boat) return;   // fishing over the side: the stroke keys reel (game/ashore.js)
+    this.coop?.onStroke?.(kind);   // co-op: a stroke that follows the guide's call (game/coop.js)
     if (this.river?.stroke(kind)) return;
     const verdict = this.caller.judge(kind, now);
     let power = 1;
@@ -369,6 +371,7 @@ export class Game {
     this.juice?.tick(dt);
     this.trails?.tick(dt);
     this.tide?.tick(dt);   // 0.5.0 coast: sets world.tide and world.seaT
+    this.coop?.tick(dt);   // co-op descent gates, regroup beacon (game/coop.js)
   }
 
   washAshore() {
@@ -454,6 +457,7 @@ export class Game {
     this.juice?.draw(R, dt);
     this.trails?.draw(R, this.labelText, dt);
     this.tide?.draw(R, this.labelText, dt);   // 0.5.0 coast: the sea on the tide, surf, swell, seals
+    this.coop?.draw(R, this.labelText, dt);   // co-op: party markers, regroup beacon (game/coop.js)
     this.flowWater(dt);
     this.juice?.preCamera(this.kit.cam);
     this.camera(dt);

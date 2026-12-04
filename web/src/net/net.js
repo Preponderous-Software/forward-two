@@ -307,6 +307,8 @@ export class Net {
       case "error":
         this.emit("error", m);
         return;
+      default:
+        this.emit("message", m);   // co-op (net/party.js) and any later protocol additions
     }
   }
 

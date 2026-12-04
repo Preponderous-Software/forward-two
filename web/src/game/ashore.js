@@ -485,6 +485,7 @@ export class Ashore {
     g.audio?.judgment?.("perfect");
     g.journal?.feat?.("camp-cook");
     g.save?.soon();
+    g.coop?.onCook?.(r);   // co-op: party members at this fire share the meal (game/coop.js)
     return true;
   }
 
@@ -588,8 +589,10 @@ class FirePanel {
       <h3>Cook</h3><div class="tiles">${recipes}</div>
       ${wishHtml}
       ${market ? "" : tackle}
+      ${g.coop?.fireHtml?.(c) || ""}
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="ash-rest">Rest until ${g.restUntil?.() ?? (g.night > 0.5 ? "morning" : "evening")}</button><button class="btn ghost" id="ash-camp">Camp menu</button></div></div>`;
     this.el.querySelector("[data-x]").onclick = () => this.close();
+    g.coop?.bindFire?.(this.el);   // co-op: give a fish to a party member at this fire (game/coop.js)
     this.el.querySelectorAll("[data-cook]").forEach((b) => (b.onclick = () => { A.cook(RECIPES.find((r) => r.id === b.dataset.cook)); this.render(); }));
     this.el.querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => { A.sell(+b.dataset.sell); this.render(); }));
     const all = this.el.querySelector("#ash-sellall"); if (all) all.onclick = () => { A.sell("all"); this.render(); };

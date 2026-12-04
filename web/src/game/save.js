@@ -65,7 +65,7 @@ export function normalizeSave(raw, opts = {}) {
   if (d.colour != null && !(Array.isArray(d.colour) && d.colour.length === 3 && d.colour.every((c) => fin(c) && c >= 0 && c <= 1))) {
     d.colour = null; fixed.push("colour");
   }
-  for (const k of ["journal", "jobs", "races", "life", "river", "ashore", "trails", "tackle", "coast", "expedition"]) if (d[k] != null && !isObj(d[k])) drop(k);
+  for (const k of ["journal", "jobs", "races", "life", "river", "ashore", "trails", "tackle", "coast", "expedition", "coop"]) if (d[k] != null && !isObj(d[k])) drop(k);
   if (isObj(d.journal)) {
     const j = d.journal = { ...d.journal };
     for (const k of ["found", "feats", "visited"]) if (j[k] != null && !Array.isArray(j[k])) { delete j[k]; fixed.push(`journal.${k}`); }
@@ -198,6 +198,7 @@ export class Save {
     step("tackle", () => g.tackle?.restore(d.tackle));   // 0.5.0 rods, lures, creel, paint (optional; repaints the boat)
     step("coast", () => g.tide?.restore(d.coast));   // 0.5.0: Wren's coast errands (game/tide.js)
     step("expedition", () => g.expedition?.restore(d.expedition));   // expedition: optional, repaired by cleanExpedition
+    step("coop", () => g.coop?.restore(d.coop));   // 0.5.0 co-op tally (optional; game/coop.js cleanCoop)
   }
 
   data() {
@@ -206,7 +207,7 @@ export class Save {
     return {
       v: VERSION, seed: g.world.seed, boat: b.kind, pos, clock: g.clock, day: Math.floor(g.dayCount || 0), hull: b.hull,
       boatsOwned: [...(g.boatsOwned || ["raft"])], colour: g.colour || null,
-      journal: g.journal.data(), jobs: g.jobs?.data(), races: g.races?.data(), progress: g.progress?.data(), life: g.life?.data(), river: g.river?.data() ?? this.base?.river, ashore: g.ashore?.data(), ...(g.trails ? { trails: g.trails.data() } : {}), ...(g.tackle ? { tackle: g.tackle.data() } : {}), ...(g.tide ? { coast: g.tide.data() } : {}), ...(g.expedition ? { expedition: g.expedition.data() } : {}), at: Date.now(),
+      journal: g.journal.data(), jobs: g.jobs?.data(), races: g.races?.data(), progress: g.progress?.data(), life: g.life?.data(), river: g.river?.data() ?? this.base?.river, ashore: g.ashore?.data(), ...(g.trails ? { trails: g.trails.data() } : {}), ...(g.tackle ? { tackle: g.tackle.data() } : {}), ...(g.tide ? { coast: g.tide.data() } : {}), ...(g.expedition ? { expedition: g.expedition.data() } : {}), ...(g.coop ? { coop: g.coop.data() } : {}), at: Date.now(),
     };
   }
 

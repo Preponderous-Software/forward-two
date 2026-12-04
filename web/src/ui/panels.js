@@ -247,6 +247,7 @@ export class MapPanel extends Panel {
     g.progress?.drawMap?.(ctx, k);
     g.trails?.drawMap?.(ctx, k);
     g.tide?.drawMap?.(ctx, k);   // 0.5.0 coast: caves open or shut, Wren's errand
+    g.coop?.drawMap?.(ctx, k);   // co-op: party members, regroup beacon (game/coop.js)
     const d = g.jobs.dest();
     if (d) { ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(d.x * k, d.z * k, 16 + Math.sin(g.time * 4) * 3, 0, Math.PI * 2); ctx.stroke(); }
     for (const p of g.net?.players?.values?.() || []) {
