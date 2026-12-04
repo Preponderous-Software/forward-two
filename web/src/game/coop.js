@@ -439,7 +439,7 @@ export class Coop {
         // A slow ring on the water and a pennant diamond above: party, not stranger.
         for (let k = 0; k < 10; k++) {
           const a = k / 10 * Math.PI * 2 + t * 0.8;
-          R.points.push(pose.x + Math.cos(a) * 2.7, y + 0.25, pose.z + Math.sin(a) * 2.7, 6, 0.16, c[0], c[1], c[2], 0.85, POINT_SOFT);
+          R.points.push(pose.x + Math.cos(a) * 2.7, y + 0.25, pose.z + Math.sin(a) * 2.7, 10, 0.4, c[0], c[1], c[2], 0.95, POINT_SOFT);
         }
         R.points.push(pose.x, y + 4.3 + Math.sin(t * 2) * 0.15, pose.z, 18, 0.55, c[0], c[1], c[2], 1, 0);
         R.points.push(pose.x, y + 4.3 + Math.sin(t * 2) * 0.15, pose.z, 9, 0.25, 1, 1, 1, 0.9, 0);
@@ -455,7 +455,8 @@ export class Coop {
       let y = g.boat?.y ?? 0;
       try { if (g.world) { const wl = waterAt(g.world, r.x, r.z); y = Number.isNaN(wl) ? heightAt(g.world, r.x, r.z) : wl; } } catch { /* keep the boat's height */ }
       const c = r.colour, pulse = 0.6 + 0.4 * Math.sin(t * 4);
-      for (let k = 0; k < 16; k++) R.points.push(r.x, y + k * 2.5, r.z, 22 - k, 0.9, c[0], c[1], c[2], (1 - k / 16) * pulse, POINT_SOFT);
+      for (let k = 0; k < 30; k++) R.points.push(r.x, y + k * 1.5, r.z, 30 - k * 0.6, 1.8 - k * 0.04, c[0], c[1], c[2], (1 - k / 34) * pulse, POINT_SOFT);
+      for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + t; R.points.push(r.x + Math.cos(a) * 4, y + 0.3, r.z + Math.sin(a) * 4, 12, 0.5, c[0], c[1], c[2], 0.9, POINT_SOFT); }
       R.lights.push(r.x, y + 6, r.z, 40, c[0], c[1], c[2], 2.5 * pulse, 2, 0, 0, 0);
       R.labels.push(r.x, y + 42, r.z, 16, 1, 0.92, 0.6, 1);
       labelText.push(`Regroup: ${r.who}`.replace(/[^\x20-\x7e]/g, "?"));
@@ -557,7 +558,7 @@ export class Coop {
     el.style.setProperty("--who", colour ? hex(colour) : "#ffd166");
     el.className = `coop-callpop on${own ? " own" : ""}`;
     clearTimeout(this.callTimer);
-    this.callTimer = setTimeout(() => el.classList.remove("on"), own ? 900 : 1800);
+    this.callTimer = setTimeout(() => el.classList.remove("on"), own ? 1000 : 2600);
   }
 
   updateHud() {
@@ -602,6 +603,7 @@ export class Coop {
       this.strip.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => g.hud?.action?.("party")));
       this.strip.querySelectorAll("[data-clear]").forEach((b) => (b.onclick = () => { this.regroupAt = null; this.changed(); }));
     }
+    this.strip.hidden = !!g.hud?.anyOpen?.();   // under a card the chips would sit on top of it
     // Guide's call buttons, and the paddler's dimmed lane.
     const guiding = !!(run && run.guide && !run.done);
     this.callsEl.classList.toggle("on", guiding);
@@ -750,6 +752,7 @@ const COOP_CSS = `
 .coop-count { position: absolute; right: -4px; top: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #5be37d; color: #04210f; font: 800 11px/18px var(--font); text-align: center; padding: 0 4px; }
 .coop-count:empty { display: none; }
 .coop-strip { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 168px); display: grid; gap: 6px; justify-items: start; max-width: min(320px, 56vw); }
+.coop-strip[hidden] { display: none; }
 .coop-chip { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: 4px 12px 4px 6px; font: 600 13px var(--font); cursor: pointer; max-width: 100%; text-align: left; }
 .coop-chip > i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; flex: none; }
 .coop-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -761,9 +764,10 @@ const COOP_CSS = `
 .coop-arrow { width: 20px !important; height: 20px !important; fill: #ffd166; stroke: none; transition: transform .2s linear; }
 .coop-run { border-color: #5be37d77; cursor: default; }
 button.coop-run { cursor: pointer; }
-.coop-callpop { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -10px) scale(.9); opacity: 0; transition: .18s; display: grid; justify-items: center; gap: 2px; text-align: center; pointer-events: none; text-shadow: 0 3px 12px #000b; }
+.coop-callpop { position: absolute; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 70px); transform: translate(-50%, -10px) scale(.9); opacity: 0; transition: .18s; display: grid; justify-items: center; gap: 2px; text-align: center; pointer-events: none; text-shadow: 0 3px 12px #000b; }
 .coop-callpop.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
-.coop-callpop.own { top: 18%; }
+.coop-callpop.own { transform: translate(-50%, -10px) scale(.7); }
+.coop-callpop.own.on { transform: translate(-50%, 0) scale(.75); }
 .coop-callpop b { font-size: clamp(28px, 6vw, 46px); font-weight: 900; }
 .coop-callpop span { font-size: 14px; color: var(--ink-dim); }
 .coop-calltile { width: 92px; height: 92px; border-radius: 22px; display: grid; place-items: center; background: var(--panel-solid); border: 4px solid var(--who, #ffd166); box-shadow: 0 8px 30px #0009; }
@@ -827,14 +831,17 @@ button.coop-run { cursor: pointer; }
 .coop-give.sent { opacity: .4; }
 .coop-give span { display: block; }
 @media (max-width: 560px) {
-  .coop-strip { top: calc(max(12px, env(safe-area-inset-top)) + 140px); max-width: 60vw; }
+  .coop-strip { top: calc(max(12px, env(safe-area-inset-top)) + 166px); max-width: 60vw; }
   .coop-chip { font-size: 12px; padding: 3px 10px 3px 5px; }
   .coop-start { grid-template-columns: 1fr; }
   .coop-calls { top: 30%; }
+  .coop-callpop { top: 31%; }
   .coop-callbtn { width: 66px; height: 66px; }
   .coop-code b { font-size: 24px; }
   .hud-right { gap: 6px; }
-  .hud-right .online-chip { white-space: nowrap; }
+  /* One more button in the top bar: keep the place name on one line and the online chip short. */
+  .hud-right .online-chip { white-space: nowrap; max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+  .where-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
 }
 @media (max-height: 500px) {
   .coop-strip { top: calc(max(12px, env(safe-area-inset-top)) + 64px); left: auto; right: max(12px, env(safe-area-inset-right)); justify-items: end; }
