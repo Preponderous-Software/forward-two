@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-04)
 
 A big one: spend your fish money on tackle, paddle the whole river as an
 expedition, explore the coast past Saltmouth on the tide, and paddle with
