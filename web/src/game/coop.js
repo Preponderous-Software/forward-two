@@ -683,7 +683,7 @@ class PartyPanel {
         <h3>${svg("guide", "coop-inline")} Run a stretch together</h3>${this.runHtml()}`;
     }
     this.el.innerHTML = `<div class="card coop-card"><button class="btn ghost close" data-x>Close</button><h2>${svg("party", "coop-h2icon")} Paddle together</h2>${body}
-      <p class="small coop-keys"><kbd>G</kbd> party · <kbd>Y</kbd> regroup · guide's calls <kbd>Z</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>Q</kbd> · pad: L3 party, R3 regroup, flick the right stick to call</p></div>`;
+      ${g.input?.touch ? `<p class="small coop-keys">The party button opens this card. In a co-op run the guide gets four call buttons on the right.</p>` : `<p class="small coop-keys"><kbd>G</kbd> party · <kbd>Y</kbd> regroup · guide's calls <kbd>Z</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>Q</kbd> · pad: L3 party, R3 regroup, flick the right stick to call</p>`}</div>`;
     this.wire();
     if (focusId) (this.el.querySelector(`#${globalThis.CSS?.escape ? globalThis.CSS.escape(focusId) : focusId}`) || this.el.querySelector(`[data-key="${focusId}"]`))?.focus?.();
   }
@@ -834,6 +834,7 @@ button.coop-run { cursor: pointer; }
   .coop-callbtn { width: 66px; height: 66px; }
   .coop-code b { font-size: 24px; }
   .hud-right { gap: 6px; }
+  .hud-right .online-chip { white-space: nowrap; }
 }
 @media (max-height: 500px) {
   .coop-strip { top: calc(max(12px, env(safe-area-inset-top)) + 64px); left: auto; right: max(12px, env(safe-area-inset-right)); justify-items: end; }

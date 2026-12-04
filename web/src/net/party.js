@@ -17,6 +17,9 @@ export const CODE_RE = /^[A-Z]{3,10}-[0-9]{3}$/;
 export const CALLS = ["left", "right", "eddy", "stop"];
 export const CALL_WORDS = { left: "Left!", right: "Right!", eddy: "Eddy out!", stop: "Stop!" };
 export const SESSION_KEY = "f2.party";
+// Party tag colours, by place in the party (the same on every screen), so two
+// friends in the same red raft still tell their markers, chips and map dots apart.
+export const PARTY_COLOURS = [[0.3, 0.76, 1], [1, 0.82, 0.3], [0.45, 0.92, 0.6], [1, 0.5, 0.78]];
 const COURSE_RE = /^[a-z0-9-]{1,40}$/;
 const CAMP_RE = /^[a-z0-9-]{1,24}$/;
 const fin = (v) => typeof v === "number" && Number.isFinite(v);
@@ -151,7 +154,7 @@ export class Party {
         this.code = code; this.want = null; this.remember(code);
         this.leader = m.leader;
         this.members = m.members.filter((x) => x && okId(x.id)).slice(0, 8)
-          .map((x) => ({ id: x.id, name: cleanName(x.name), colour: cleanColour(x.colour), boat: typeof x.boat === "string" ? x.boat : "raft" }));
+          .map((x, i) => ({ id: x.id, name: cleanName(x.name), colour: PARTY_COLOURS[i % PARTY_COLOURS.length], boatColour: cleanColour(x.colour), boat: typeof x.boat === "string" ? x.boat : "raft" }));
         this.fires = new Map();
         for (const x of m.members) if (x && okId(x.id)) { const f = cleanFire(x.fire); if (f) this.fires.set(x.id, f); }
         this.plan = m.plan && COURSE_RE.test(m.plan.course) && okId(m.plan.guide) ? { course: m.plan.course, guide: m.plan.guide, ready: Array.isArray(m.plan.ready) ? m.plan.ready.filter(okId) : [] } : null;
