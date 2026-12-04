@@ -277,3 +277,31 @@ test("fishing from the boat: still on calm water you can cast; the boat anchors,
   g.boat.current = { cls: 3 }; A.tick(2); assert.equal(A.boatAt, null);
   g.boat.current = { cls: 0 }; g.boat.vx = 3; A.tick(2); assert.equal(A.boatAt, null);
 });
+
+// A careful angler: reels while the tension is under `light`, and lets go a
+// quarter of a second after a surge starts (the meter flashes). Before 0.4.1
+// a surge kept climbing with the reel let go, so pike, eels and Old Ironjaw
+// snapped the line whatever the angler did.
+function carefulFight(sp, seed, light) {
+  const r = mulberry32(seed), c = newCast(r, { water: sp.waters[0], hour: 12 });
+  c.sp = sp; c.kg = weightFor(sp, r);
+  c.state = "bite"; strike(c);
+  let surgeFor = 0;
+  for (let k = 0; k < 30 * 240 && !isOver(c); k++) {
+    surgeFor = c.surge > 0 ? surgeFor + 1 / 30 : 0;
+    stepCast(c, 1 / 30, c.tension < light && surgeFor < 0.25);
+  }
+  return c.state;
+}
+const landedOf = (sp, light, N = 30) => { let n = 0; for (let s = 1; s <= N; s++) if (carefulFight(sp, s * 13 + 1, light) === "landed") n++; return n; };
+test("every fish can be landed by letting go on its surges, anywhere in the green", () => {
+  for (const sp of SPECIES) {
+    if (sp.id === "old-pike") continue;
+    for (const light of [0.5, 0.75]) assert.equal(landedOf(sp, light), 30, `${sp.name} reeling up to ${light}`);
+  }
+});
+test("Old Ironjaw lands for a light hand and snaps the line for a heavy one", () => {
+  const sp = SPECIES_BY_ID["old-pike"];
+  assert.equal(landedOf(sp, 0.5), 30, "kept in the lower green, the legend comes in");
+  assert.equal(landedOf(sp, 0.75), 0, "ridden near the red, it breaks the line");
+});
