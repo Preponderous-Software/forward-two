@@ -50,8 +50,9 @@ function cleanColour(c) {
 // A fire as the relay relays it: {camp, creel:[{id, kg}]}, or null.
 export function cleanFire(f) {
   if (!f || typeof f !== "object" || typeof f.camp !== "string" || !CAMP_RE.test(f.camp)) return null;
-  const creel = Array.isArray(f.creel) ? f.creel.filter((x) => x && typeof x.id === "string" && x.id.length <= 40 && fin(x.kg)).slice(0, 6).map((x) => ({ id: x.id, kg: x.kg })) : [];
-  return { camp: f.camp, creel };
+  const size = Number.isInteger(f.size) && f.size >= 6 && f.size <= 10 ? f.size : 6;   // 10 with the Wicker Creel
+  const creel = Array.isArray(f.creel) ? f.creel.filter((x) => x && typeof x.id === "string" && x.id.length <= 40 && fin(x.kg)).slice(0, size).map((x) => ({ id: x.id, kg: x.kg })) : [];
+  return { camp: f.camp, creel, size };
 }
 
 function sessionStore() { try { return globalThis.sessionStorage || null; } catch { return null; } }
@@ -138,8 +139,9 @@ export class Party {
     size = Math.max(6, Math.min(10, size | 0));
     const key = camp === null ? "" : `${camp}|${size}|${JSON.stringify(creel)}`;
     if (key === this.fireKey) return false;   // unchanged: nothing to tell
-    this.fireKey = key;
-    return this.send(camp === null ? { t: "fire", camp: null } : { t: "fire", camp, size, creel: (creel || []).slice(0, size).map((f) => ({ id: f.id, kg: f.kg })) });
+    const sent = this.send(camp === null ? { t: "fire", camp: null } : { t: "fire", camp, size, creel: (creel || []).slice(0, size).map((f) => ({ id: f.id, kg: f.kg })) });
+    if (sent) this.fireKey = key;   // only once the relay has it: otherwise the next tick tries again
+    return sent;
   }
   gift(to, fish) { return this.has(to) && fish && this.send({ t: "gift", to, fish: { id: fish.id, kg: fish.kg } }); }
   meal(dish) { return this.active && typeof dish === "string" && this.send({ t: "meal", dish }); }

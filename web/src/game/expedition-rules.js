@@ -76,7 +76,7 @@ function cleanRun(r) {
   const from = fin(r.from) && r.from >= 0 ? Math.min(r.from, far) : 0;
   const c = isObj(r.cur) ? r.cur : {};
   const wx = isObj(c.wx) ? c.wx : {};
-  return {
+  const out = {
     food: fin(r.food) ? clamp01(r.food) : 1, stamina: fin(r.stamina) ? clamp01(r.stamina) : 1,
     pack: Array.isArray(r.pack) ? r.pack.map(cleanPackItem).filter(Boolean).slice(0, PACK_MAX) : [],
     far, from, stageFrom: fin(r.stageFrom) ? Math.min(far, Math.max(from, r.stageFrom)) : far,
@@ -85,7 +85,12 @@ function cleanRun(r) {
     cur: { rapids: int(c.rapids, 0, 999), clean: int(c.clean, 0, 999), swims: int(c.swims, 0, 999), fish: int(c.fish, 0, 999),
       wx: { rain: fin(wx.rain) ? Math.max(0, wx.rain) : 0, fog: fin(wx.fog) ? Math.max(0, wx.fog) : 0, wind: fin(wx.wind) ? Math.max(0, wx.wind) : 0 }, hungry: !!c.hungry },
     rough: int(r.rough, 0, 999), wild: int(r.wild, 0, 999), meals: int(r.meals, 0, 999),
+    // A newer build's rations, kept aside (not eaten here) and written back.
   };
+  const other = [...(Array.isArray(r.pack) ? r.pack.filter((p) => isObj(p) && !RATIONS[p.k]) : []), ...(Array.isArray(r.packOther) ? r.packOther.filter(isObj) : [])].slice(0, PACK_MAX);
+  if (other.length) out.packOther = other;
+  for (const [k, v] of Object.entries(r)) if (!(k in out) && k !== "packOther" && v !== undefined) out[k] = v;   // a newer build's keys
+  return out;
 }
 
 function cleanLog(l) {

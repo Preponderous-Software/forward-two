@@ -25,7 +25,7 @@ export const PARTY_DEFAULTS = {
   coopLobbyMs: 5000,       // countdown once every member is ready
   gaps: {                  // per connection: the least time between two of each (ms)
     "party-create": 1000, "party-join": 1000, "party-regroup": 3000, "coop-plan": 1000,
-    "coop-call": 600, fire: 250, gift: 1000, meal: 5000,
+    "coop-call": 600, gift: 1000, meal: 5000,   // fire is never paced: the relay must hold the latest creel (the 20/s bucket still applies)
   },
 };
 

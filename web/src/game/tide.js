@@ -19,7 +19,7 @@ import { heightAt, waterAt } from "../world/terrain.js";
 import { clamp, smoothstep } from "../world/noise.js";
 import { mulberry32 } from "../world/rng.js";
 import { tideLevel, tideState, caveOpenAt, hoursToOpen, caveAt, seaAt, coastRegion, swellAmp, nearestWet, toCoast, fromCoast, COAST_PLACES, CAVE_ROOF, CAVE_CLEAR, TIDE } from "../world/coast.js";
-import { WREN_COAST, normalizeCoast, nextErrand, stepErrand, sealCount } from "./coast-errands.js";
+import { WREN_COAST, normalizeCoast, coastOthers, nextErrand, stepErrand, sealCount } from "./coast-errands.js";
 import { ART } from "../ui/badges.js";
 
 // Badge art for the coast's places and feats (journal tiles, found cards).
@@ -159,12 +159,24 @@ export class Tide {
     }
   }
 
+  // Whether (x, z) is on or next to a cell the tide reaches (world.tidal).
+  tidalNear(x, z) {
+    const w = this.game.world, T = w.tidal;
+    if (!T) return false;
+    const i = Math.round(x / w.cell), j = Math.round(z / w.cell);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const a = i + di, c = j + dj;
+      if (a >= 0 && c >= 0 && a < w.n && c < w.n && T[c * w.n + a]) return true;
+    }
+    return false;
+  }
+
   wet(x, z) { const w = this.game.world, l = waterAt(w, x, z); return !Number.isNaN(l) && heightAt(w, x, z) < l - 0.15; }
 
   // A boat on dry ground (the tide went out under it, a cave shut on it, or
   // an old save's spot is now land) floats off to the nearest water.
   unstrand(b, dt) {
-    if (this.wet(b.x, b.z)) { this.dryFor = 0; return; }
+    if (!this.tidalNear(b.x, b.z) || this.wet(b.x, b.z)) { this.dryFor = 0; return; }   // only on the coast: rivers have their own banks
     if ((this.dryFor += dt) < 0.5) return;
     this.dryFor = 0;
     const p = nearestWet(this.game.world, b.x, b.z, 160, (x, z) => this.wet(x, z));
@@ -306,8 +318,11 @@ export class Tide {
     if (d) { ctx.strokeStyle = "#8be0ff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(d.x * k, d.z * k, 16 + Math.sin((this.game.time || 0) * 4) * 3, 0, Math.PI * 2); ctx.stroke(); }
   }
 
-  restore(d) { const n = normalizeCoast(d); this.done = n.done; this.active = n.active; this.passed = n.caves; }
-  data() { return { done: [...this.done], active: this.active ? { ...this.active } : null, caves: [...this.passed] }; }
+  restore(d) { const n = normalizeCoast(d); this.done = n.done; this.active = n.active; this.passed = n.caves; this.others = coastOthers(d); }
+  data() {
+    const o = this.others || { keys: {}, done: [], caves: [], active: null };   // a newer build's, handed back
+    return { ...o.keys, done: [...this.done, ...o.done], active: this.active ? { ...this.active } : o.active, caves: [...this.passed, ...o.caves] };
+  }
 
   // --- each frame ------------------------------------------------------------
   draw(R) {

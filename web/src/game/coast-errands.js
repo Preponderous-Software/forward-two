@@ -39,6 +39,19 @@ export function normalizeCoast(d) {
   return out;
 }
 
+// What a newer build added to `coast` (keys, errand and cave ids, an errand
+// this build doesn't know): kept so a save written here hands it back.
+export function coastOthers(d) {
+  const out = { keys: {}, done: [], caves: [], active: null };
+  if (!isObj(d)) return out;
+  const str = (x) => typeof x === "string" && x.length > 0 && x.length <= 64;
+  for (const [k, v] of Object.entries(d)) if (!["done", "active", "caves"].includes(k) && v !== undefined) out.keys[k] = v;
+  if (Array.isArray(d.done)) out.done = [...new Set(d.done.filter((x) => str(x) && !IDS.has(x)))].slice(0, 64);
+  if (Array.isArray(d.caves)) out.caves = [...new Set(d.caves.filter((x) => str(x) && !CAVES.has(x)))].slice(0, 64);
+  if (isObj(d.active) && str(d.active.id) && !IDS.has(d.active.id)) out.active = d.active;
+  return out;
+}
+
 // The next errand Wren has for you, or null: none until you have found the
 // light, then each in turn.
 export function nextErrand(state, foundLight) {

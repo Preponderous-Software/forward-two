@@ -230,6 +230,7 @@ test("Coop: the shared fire tells the relay, a gift moves a fish, a shared meal 
   g.ashore.creel = Array(6).fill({ id: "dace", kg: 0.1 });
   ws.msg({ t: "gift", from: 2, to: 1, fish: { id: "grayling", kg: 0.6 } });
   assert.equal(g.ashore.creel.length, 6);
+  assert.deepEqual(ws.last("gift"), { t: "gift", to: 2, fish: { id: "grayling", kg: 0.6 } }, "a gift to a full creel is handed back, not lost");
   // Cooking with Birch at the fire shares it; their supper gives us the perk.
   C.onCook({ id: "stick-fish", name: "Fish on a stick" });
   assert.deepEqual(ws.last("meal"), { t: "meal", dish: "stick-fish" });
@@ -330,4 +331,11 @@ test("save: the optional coop tally is written, restored, defaulted when missing
   const g5 = mk(); delete g5.coop;
   const s5 = new Save(g5, st); s5.load(); s5.write();
   assert.deepEqual(JSON.parse(st.getItem(KEY)).coop, { descents: 2, guided: 1, gifts: 4, meals: 1 });
+});
+
+test("cleanFire keeps a Wicker Creel's size and its ten fish", () => {
+  const f = cleanFire({ camp: "fork", size: 10, creel: Array(8).fill({ id: "dace", kg: 0.1 }) });
+  assert.deepEqual([f.size, f.creel.length], [10, 8]);
+  assert.equal(cleanFire({ camp: "fork", creel: Array(8).fill({ id: "dace", kg: 0.1 }) }).size, 6);
+  assert.equal(cleanFire({ camp: "fork", size: 99, creel: [] }).size, 6);
 });

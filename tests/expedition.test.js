@@ -318,3 +318,18 @@ test("resting from 19:00 goes to the next morning, even under a summer sun (so a
   Game.prototype.restAt.call(g, { name: "Tarn Hut" });
   assert.equal(g.clock, 7 / 24); assert.equal(g.dayCount, 2);
 });
+
+test("a pack half-made when the page closes is saved and given back on the next load", () => {
+  const g = fakeGame(), X = g.expedition, draft = [];
+  X.ui = { brief: { draft } };   // the briefing card is open
+  X.packAdd(draft, "oatcakes"); X.packAdd(draft, "fish"); X.packAdd(draft, "forage");
+  assert.deepEqual([g.journal.pay, g.ashore.creel.length, g.ashore.pantry.berries], [50 - RATIONS.oatcakes.price, 0, 1]);
+  const saved = JSON.parse(JSON.stringify(X.data()));   // the pagehide write
+  assert.equal(saved.draft.length, 3);
+  // The tab is killed; the next session loads that save.
+  const h = fakeGame(); h.journal.pay = g.journal.pay; h.ashore.creel = []; h.ashore.pantry = { berries: 1 };
+  h.expedition.restore(saved);
+  assert.deepEqual([h.journal.pay, h.ashore.creel, h.ashore.pantry.berries], [50, [{ id: "perch", kg: 0.4 }], 2], "everything packed is back");
+  assert.equal(h.expedition.run, null);
+  assert.equal(h.expedition.data().draft, undefined, "and the draft is not written again");
+});

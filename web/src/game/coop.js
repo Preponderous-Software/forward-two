@@ -99,6 +99,12 @@ export function cleanCoop(d) {
   for (const k of Object.keys(out)) if (fin(d[k]) && d[k] > 0) out[k] = Math.min(1e6, Math.floor(d[k]));
   return out;
 }
+// Keys a newer build added to `coop`: kept as they are and written back.
+export function coopOthers(d) {
+  const out = {};
+  if (isObj(d)) for (const [k, v] of Object.entries(d)) if (!["descents", "guided", "gifts", "meals"].includes(k) && v !== undefined) out[k] = v;
+  return out;
+}
 
 // Screen bearing (radians, 0 = straight ahead, clockwise) from the camera to a point.
 export function screenBearing(cam, x, z) {
@@ -126,8 +132,8 @@ export class Coop {
   }
 
   // ---------------------------------------------------------- save
-  restore(d) { Object.assign(this, cleanCoop(d)); }
-  data() { return { descents: this.descents, guided: this.guided, gifts: this.gifts, meals: this.meals }; }
+  restore(d) { Object.assign(this, cleanCoop(d)); this.others = coopOthers(d); }
+  data() { return { ...this.others, descents: this.descents, guided: this.guided, gifts: this.gifts, meals: this.meals }; }
 
   // ---------------------------------------------------------- relay events
   subscribe() {
@@ -185,7 +191,7 @@ export class Coop {
   }
 
   endRun() {
-    this.run = null; this.lastCall = null;
+    this.run = null; this.lastCall = null; this.partial = null;   // no "waiting for the others" left behind
     this.laneEl?.classList.remove("coop-listen");
   }
 
@@ -364,6 +370,11 @@ export class Coop {
         A.creel.push({ id: sp.id, kg: e.fish.kg });
         g.hud?.card?.(`${fishSvg(sp, true, 96)}<div class="kicker">A gift by the fire</div><b>${esc(sp.name)}</b><span>${esc(e.who?.name || "A friend")} gives you a ${e.fish.kg.toFixed(2)} kg ${esc(sp.name.toLowerCase())}. It's in your creel.</span>`, "unlock");
         g.save?.soon?.();
+      } else if (sp && e.who?.id) {
+        // Full (the relay's copy of our creel was a moment behind): hand it back
+        // rather than lose it. The relay put it in our creel, so we can give it.
+        this.party?.gift?.(e.who.id, e.fish);
+        g.hud?.toast?.(`Your creel is full, so you hand ${e.who.name || "your friend"}'s ${sp.name.toLowerCase()} back.`);
       }
     }
     this.refreshFire();
@@ -752,6 +763,8 @@ const COOP_CSS = `
 .coop-count { position: absolute; right: -4px; top: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #5be37d; color: #04210f; font: 800 11px/18px var(--font); text-align: center; padding: 0 4px; }
 .coop-count:empty { display: none; }
 .coop-strip { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 168px); display: grid; gap: 6px; justify-items: start; max-width: min(320px, 56vw); }
+/* On an expedition its day chip and NEXT line sit here (and the meal chip below them): the strip goes under both. */
+body.exp-on .coop-strip { top: calc(max(12px, env(safe-area-inset-top)) + 262px); }
 .coop-strip[hidden] { display: none; }
 .coop-chip { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: 4px 12px 4px 6px; font: 600 13px var(--font); cursor: pointer; max-width: 100%; text-align: left; }
 .coop-chip > i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; flex: none; }
@@ -844,7 +857,7 @@ button.coop-run { cursor: pointer; }
   .where-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
 }
 @media (max-height: 500px) {
-  .coop-strip { top: calc(max(12px, env(safe-area-inset-top)) + 64px); left: auto; right: max(12px, env(safe-area-inset-right)); justify-items: end; }
+  .coop-strip, body.exp-on .coop-strip { top: calc(max(12px, env(safe-area-inset-top)) + 64px); left: auto; right: max(12px, env(safe-area-inset-right)); justify-items: end; }
   .coop-calls { top: 22%; }
   .coop-callbtn { width: 58px; height: 58px; }
 }

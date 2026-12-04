@@ -98,6 +98,10 @@ export function cleanTackle(d) {
   if (typeof d.rod === "string" && ITEM[d.rod]?.kind === "rod" && has(d.rod)) out.rod = d.rod;
   if (typeof d.lure === "string" && ITEM[d.lure]?.kind === "lure" && has(d.lure)) out.lure = d.lure;
   if (typeof d.paint === "string" && ITEM[d.paint]?.kind === "paint" && has(d.paint)) out.paint = d.paint;
+  // Equipped items this build doesn't know (a newer build's): played as the
+  // default here, written back as they were until you choose something else.
+  out.away = {};
+  for (const k of ["rod", "lure", "paint"]) if (typeof d[k] === "string" && d[k].length <= 64 && !ITEM[d[k]] && out.owned.includes(d[k])) out.away[k] = d[k];
   return out;
 }
 
@@ -122,7 +126,7 @@ export class Tackle {
 
   // --- save -------------------------------------------------------------
   restore(d) { Object.assign(this, cleanTackle(d)); this.repaint(); }
-  data() { return { ...this.rest, owned: [...this.owned], rod: this.rod, lure: this.lure, paint: this.paint }; }
+  data() { const a = this.away || {}; return { ...this.rest, owned: [...this.owned], rod: a.rod || this.rod, lure: a.lure || this.lure, paint: a.paint || this.paint }; }
 
   owns(id) { return !!ITEM[id] && (ITEM[id].price === 0 || this.owned.includes(id)); }
   rodDef() { return ITEM[this.rod] || RODS[0]; }
@@ -149,6 +153,7 @@ export class Tackle {
     if ((g.journal?.pay || 0) < x.price) { g.hud?.toast?.(`The ${x.name} costs ${x.price} pay. You have ${g.journal?.pay || 0}.`); return false; }
     g.journal.pay -= x.price;
     this.owned.push(id);
+    if (this.away) delete this.away[x.kind];   // your choice now
     if (x.kind === "rod") this.rod = id;
     if (x.kind === "lure") this.lure = id;
     if (x.kind === "paint") { this.paint = id; this.repaint(); }
@@ -165,6 +170,7 @@ export class Tackle {
     const x = ITEM[id];
     if (!x || !this.owns(id) || (x.kind !== "rod" && x.kind !== "lure")) return false;
     this[x.kind] = id;
+    if (this.away) delete this.away[x.kind];   // your choice now
     this.updateKit();
     this.game.save?.soon();
     return true;
@@ -173,6 +179,7 @@ export class Tackle {
   // null: back to your own colour (the menu's picker).
   usePaint(id) {
     if (id != null && (ITEM[id]?.kind !== "paint" || !this.owns(id))) return false;
+    if (this.away) delete this.away.paint;   // your choice now
     if (this.paint === id) return true;
     this.paint = id; this.repaint();
     this.game.save?.soon();

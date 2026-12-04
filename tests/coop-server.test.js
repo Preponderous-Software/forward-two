@@ -270,7 +270,9 @@ test("shared fire: catch shown together, a fish moves creel to creel, a meal is 
 test("shared fire: the Wicker Creel (0.5.0 tackle) holds ten, a plain creel six", T, async () => {
   const { a, b } = await pair("coop-creel");
   const dace = { id: "dace", kg: 0.12 }, pike = { id: "pike", kg: 3.2 };
-  // A big creel of eight is shown to the party (it used to be refused).
+  // Two quick updates: the relay keeps the latest (fire is not paced).
+  a.send({ t: "fire", camp: "fork", size: 10, creel: [dace] });
+  await b.next(type("party-fire"));
   a.send({ t: "fire", camp: "fork", size: 10, creel: [...Array(7).fill(dace), pike] });
   const seen = await b.next(type("party-fire"));
   assert.deepEqual([seen.fire.creel.length, seen.fire.size], [8, 10]);

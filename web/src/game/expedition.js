@@ -41,8 +41,27 @@ export class Expedition {
   }
 
   // --- save ----------------------------------------------------------------
-  restore(d) { this.state = cleanExpedition(d); this.seen = null; this.lastClock = NaN; }   // NaN: no time passes on the first tick
-  data() { return { ...this.state }; }
+  restore(d) {
+    this.state = cleanExpedition(d); this.seen = null; this.lastClock = NaN;   // NaN: no time passes on the first tick
+    // A pack left half-made when the page closed (the briefing was open):
+    // give it all back, as closing the card would have.
+    const draft = this.state.draft; delete this.state.draft;
+    if (Array.isArray(draft)) for (const p of draft.slice(0, PACK_MAX)) this.refund(p);
+  }
+  data() {
+    const d = { ...this.state }; delete d.draft;
+    const draft = this.ui?.brief?.draft;   // packed but not set off: saved so it can be refunded
+    if (Array.isArray(draft) && draft.length) d.draft = draft.map((p) => ({ ...p }));
+    return d;
+  }
+  // One pack item back where it came from (oatcakes: their pay).
+  refund(p) {
+    const g = this.game, A = g.ashore;
+    if (!p || typeof p !== "object") return;
+    if (p.k === "oatcakes" && g.journal && Number.isFinite(g.journal.pay)) g.journal.pay += RATIONS.oatcakes.price;
+    else if (p.k === "fish" && A && typeof p.id === "string" && Number.isFinite(p.kg)) A.creel.push({ id: p.id, kg: p.kg });
+    else if (p.k === "forage" && A && typeof p.id === "string" && p.id.length <= 40) A.pantry[p.id] = (A.pantry[p.id] || 0) + 1;
+  }
   get run() { return this.state.active; }
 
   // --- starting and stopping -------------------------------------------------
@@ -99,11 +118,8 @@ export class Expedition {
     return false;
   }
   packRemove(draft, i) {
-    const g = this.game, A = g.ashore, [p] = draft.splice(i, 1);
-    if (!p) return;
-    if (p.k === "oatcakes" && g.journal) g.journal.pay += RATIONS.oatcakes.price;
-    if (p.k === "fish" && A) A.creel.push({ id: p.id, kg: p.kg });
-    if (p.k === "forage" && A) A.pantry[p.id] = (A.pantry[p.id] || 0) + 1;
+    const [p] = draft.splice(i, 1);
+    this.refund(p);
   }
 
   eatNow(i = null) {
