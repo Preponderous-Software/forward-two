@@ -76,6 +76,15 @@ export function effectsAllowed(g) {
   return !(g.races?.run || g.races?.lobby || g.walker?.active || g.boat?.moored || g.boat?.swimming);
 }
 
+// How much of a label or a rapid call `d` metres away still shows through
+// fog of strength `fog` (0..1): all of it in clear air; in thick fog, full
+// within about 22 m and gone by 45 m (in light fog the range is far longer).
+export function fogFade(d, fog) {
+  if (!(fog > 0.02)) return 1;
+  const range = 45 + (1 - fog) ** 2 * 900;
+  return clamp(2 - 2 * d / range, 0, 1);
+}
+
 export class Weather {
   constructor(game) {
     this.game = game;
@@ -104,6 +113,20 @@ export class Weather {
     const lh = this.game.places?.landmarks?.find((l) => l.id === "lighthouse");
     if (!lh) return 0;
     return clamp(1 - (Math.hypot(x - lh.x, z - lh.z) - 450) / 450, 0, 1);
+  }
+
+  // Fog hides what is far off: game.js fades labels and rapid calls by this
+  // (from where you are). Not during a lookout's reveal, where the fog lifts.
+  fade(x, z) {
+    const g = this.game, me = g.pos?.() || g.boat;
+    if (!me || g.trails?.reveal) return 1;
+    return fogFade(Math.hypot(x - me.x, z - me.z), this.local.fog);
+  }
+  // Labels are rows of 8 (x, y, z, size, r, g, b, alpha): fade their alpha.
+  fadeLabels(rows) {
+    if (!(this.local.fog > 0.02) || this.game.trails?.reveal) return;
+    const v = rows.view();
+    for (let o = 0; o < v.length; o += 8) v[o + 7] *= this.fade(v[o], v[o + 2]);
   }
 
   // Greys the light (game.js scales the sun and tints the clouds by this).

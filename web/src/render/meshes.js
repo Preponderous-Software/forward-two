@@ -213,7 +213,7 @@ export function waterMesh(world) {
 
 // The highest the terrain tile can be at (x, z) whichever way the engine
 // splits each cell into triangles, so a strip laid on it never sinks in.
-function groundTop(world, x, z) {
+export function groundTop(world, x, z) {
   const { n, cell, heights } = world;
   const gx = clamp(x / cell, 0, n - 1.001), gz = clamp(z / cell, 0, n - 1.001);
   const i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j;

@@ -82,13 +82,10 @@ Shared hubs touched (small hooks only):
 
 ## Known gaps
 
-- Flat tan "shelves" cross the channel at the steps of steep rapids on the
-  small and full worlds (visible in every rapid still). They are not the
-  shore strip (hiding it leaves them) and only a handful of all-wet grid
-  quads let the bed poke through, so they come from the coarse grid
-  aliasing narrow, stepped channels: dry bank cells sit inside the drawn
-  river. A world-gen / water-mesh fix, out of this lane's scope; worth its
-  own issue.
+- (Fixed in 0.3.1, #3.) Flat tan "shelves" crossed the channel at the steps
+  of steep rapids: on the coarse grids each cell was measured to a river
+  sample several metres along the river, so cells inside narrow rapids were
+  carved as bank. `terrain.js` now measures river cells to the polyline.
 - No hit-stop / slow motion: every hit and drop happens inside a rapid
   where the guide's beat is in game time, so slowing time would knock calls
   off the beat. The kick, shake and plume carry the impact instead.

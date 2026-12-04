@@ -13,14 +13,14 @@
 //
 // The trail log is saved as `trails` in f2.save.v1 (optional; see
 // normalizeTrails in trail-layout.js).
-import { MeshBuilder } from "../render/meshes.js";
+import { MeshBuilder, groundTop } from "../render/meshes.js";
 import { boatMatrix } from "../render/boats.js";
 import { POINT_SOFT } from "../render/bridge.js";
 import { heightAt, waterAt } from "../world/terrain.js";
 import { clamp, lerp } from "../world/noise.js";
 import { mulberry32 } from "../world/rng.js";
 import { ART, badge as badgeSvg } from "../ui/badges.js";
-import { portageRoutes, lookoutRoutes, distToPath, normalizeTrails } from "./trail-layout.js";
+import { portageRoutes, lookoutRoutes, distToPath, normalizeTrails, steerAroundTrees, pathLength, dry } from "./trail-layout.js";
 import { Wildlife, ANIMALS, ANIMAL_KINDS } from "./wildlife.js";
 import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
 
@@ -46,6 +46,11 @@ export class Trails {
     this.portages = portageRoutes(w, g.rapids || []);
     this.lookouts = lookoutRoutes(w, g.places?.camps || []);
     this.routes = [...this.portages, ...this.lookouts];
+    // The forest was grown first: bend the paths round its trunks.
+    for (const r of this.routes) {
+      r.path = steerAroundTrees(r.path, g.treeIdx, (x, z) => dry(w, x, z));
+      r.length = pathLength(r.path);
+    }
     this.carry = null;          // the portage being carried
     this.reveal = null;         // the lookout camera moment
     this.prompt = null;         // html the HUD shows instead of its own prompt
@@ -63,17 +68,28 @@ export class Trails {
     const gy = (x, z) => heightAt(w, x, z);
     for (const r of this.routes) {
       const P = r.path, col = r.kind === "portage" ? YELLOW : ORANGE;
-      // A trodden footpath: a strip of bare earth a little above the ground.
+      // A trodden footpath: a strip of bare earth a little above the ground,
+      // cut into pieces no longer than half a terrain cell and laid on the
+      // highest of the grid's triangles across its width (level, like a path
+      // cut into a hillside), so it never sinks into a bulge between path
+      // points (it did on the 12 m tiny world).
+      const piece = Math.min(2, w.cell / 2), top = (x, z) => groundTop(w, x, z) + 0.08;
       for (let i = 1; i < P.length; i++) {
         const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, nx = -dz / L * 0.75, nz = dx / L * 0.75;
-        const ya = gy(ax, az) + 0.1, yb = gy(bx, bz) + 0.1;
-        b.poly([[ax - nx, ya, az - nz], [ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz]], [0.66, 0.54, 0.36]);
+        const k = Math.max(1, Math.ceil(L / piece));
+        for (let q = 0; q < k; q++) {
+          const x0 = ax + dx * q / k, z0 = az + dz * q / k, x1 = ax + dx * (q + 1) / k, z1 = az + dz * (q + 1) / k;
+          const y0 = Math.max(top(x0 - nx, z0 - nz), top(x0, z0), top(x0 + nx, z0 + nz));
+          const y1 = Math.max(top(x1 - nx, z1 - nz), top(x1, z1), top(x1 + nx, z1 + nz));
+          b.poly([[x0 - nx, y0, z0 - nz], [x0 + nx, y0, z0 + nz], [x1 + nx, y1, z1 + nz], [x1 - nx, y1, z1 - nz]], [0.66, 0.54, 0.36]);
+        }
       }
       // Marker posts every 12 m, painted at the top.
       for (let i = 2; i < P.length - 1; i += 3) {
         const [x, z] = P[i], [px, pz] = P[i - 1], ang = Math.atan2(z - pz, x - px), side = (i / 3) % 2 ? 1.3 : -1.3;
         const mx = x - Math.sin(ang) * side, mz = z + Math.cos(ang) * side, y = gy(mx, mz);
         if (!Number.isNaN(waterAt(w, mx, mz))) continue;
+        if ((g.treeIdx?.near(mx, mz, 2) || []).some((t) => Math.hypot(t.x - mx, t.z - mz) < t.r + 0.25)) continue;   // not inside a trunk
         b.box(mx, y + 0.55, mz, 0.07, 0.55, 0.07, POST, ang);
         b.box(mx, y + 1.18, mz, 0.08, 0.1, 0.08, col, ang);
       }
@@ -340,6 +356,7 @@ export class Trails {
   addStone(l) {
     if (!this.add("stones", l.id)) return;
     const g = this.game;
+    g.audio?.play?.("cairn");
     g.hud.card(`${this.badge("cairn", true, "#ffd166")}<div class="kicker">Cairn</div><b>${l.name}</b><span>Your stone is on top. ${this.log.stones.length} of ${this.lookouts.length} cairns.</span>`);
   }
 

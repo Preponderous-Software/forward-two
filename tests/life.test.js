@@ -10,8 +10,8 @@ import { Journal, FEATS } from "../web/src/game/journal.js";
 import { Jobs } from "../web/src/game/jobs.js";
 import { Save, normalizeSave } from "../web/src/game/save.js";
 import { Progress } from "../web/src/game/progress.js";
-import { dayPlan, weatherAt, swellAt, forecast, gust, effectsAllowed, Weather } from "../web/src/game/weather.js";
-import { KEEPERS, keeperLine, paddlerLine, trailPoint } from "../web/src/game/folk.js";
+import { dayPlan, weatherAt, swellAt, forecast, gust, effectsAllowed, Weather, fogFade } from "../web/src/game/weather.js";
+import { KEEPERS, keeperLine, paddlerLine, trailPoint, dodgeLat, DODGE_BEAM, Folk } from "../web/src/game/folk.js";
 import { errandBoard, normalizeErrands, addStar, MAX_STARS, PENNANT_AT, DUSK } from "../web/src/game/errands.js";
 import { Life, normalizeLife } from "../web/src/game/life.js";
 
@@ -300,4 +300,52 @@ test("an errand finished by shuttle pays but earns no star", () => {
   assert.equal(E.active, null);
   assert.equal(E.stars(camp.id), 0);
   assert.equal(g.journal.pay, pay + e.pay);
+});
+
+// Polish 0.3.1: paddlers ease round rocks; the escort keeps to your wake.
+test("dodgeLat picks the clear line nearest home", () => {
+  assert.equal(dodgeLat(0.2, 0.2, 5, []), 0.2);                        // no rocks: home
+  const rock = [{ lateral: 1, r: 1 }];                                  // on river-right of centre
+  const f = dodgeLat(0.1, 0.1, 5, rock);
+  assert.ok(Math.abs(f * 5 - 1) >= 1 + DODGE_BEAM, "clear of the rock");
+  assert.ok(f < 0, "goes round the open side");
+  assert.equal(dodgeLat(0.3, 0.3, 2, [{ lateral: 0, r: 5 }]), 0.3);     // no gap anywhere: hold the line
+});
+
+test("the escort follows your wake round a bend, not across the bank", () => {
+  const boat = { x: 0, z: 0, vx: 4, vz: 0, heading: 0 };
+  const g = { boat, world: { n: 2, cell: 1000, water: new Float32Array(4).fill(10) } };
+  const f = Object.create(Folk.prototype);
+  f.game = g;
+  const npc = { pose: { x: -8, y: 10, z: 0, heading: 0, vx: 0, vz: 0 } };
+  f.escort = { npc, trail: [{ x: -8, z: 0 }, { x: 0, z: 0 }], behind: 8 };
+  // You paddle 40 m east, then 40 m south: an L-shaped bend.
+  const path = [];
+  for (let t = 0; t < 20; t += 1 / 30) {
+    if (t < 10) { boat.x = 4 * t; boat.vx = 4; boat.vz = 0; } else { boat.x = 40; boat.z = 4 * (t - 10); boat.vx = 0; boat.vz = 4; }
+    f.tickEscort(1 / 30);
+    path.push([npc.pose.x, npc.pose.z]);
+  }
+  // Every escort position lies on your line (the bank is the inside of the L).
+  const offLine = path.filter(([x, z]) => Math.min(Math.abs(z), Math.abs(x - 40) + Math.max(0, -z)) > 2.1).length;
+  assert.equal(offLine, 0);
+  const gap = Math.hypot(npc.pose.x - boat.x, npc.pose.z - boat.z);
+  assert.ok(gap > 5 && gap < 14, `keeps about 9 m back (${gap.toFixed(1)})`);
+});
+
+test("fog hides far labels and rapid calls, near ones stay", async () => {
+  assert.equal(fogFade(500, 0), 1);                       // clear air
+  assert.equal(fogFade(10, 1), 1);                         // close by in thick fog
+  assert.equal(fogFade(60, 1), 0);                         // gone past 45 m
+  assert.ok(fogFade(300, 0.3) > fogFade(300, 0.8));        // thinner fog, further sight
+  const { Rows } = await import("../web/src/render/bridge.js");
+  const g = { boat: { x: 0, z: 0 }, pos() { return this.boat; } };
+  const w = new Weather(g);
+  w.local.fog = 1;
+  const R = new Rows(8);
+  R.push(10, 0, 0, 14, 1, 1, 1, 1); R.push(200, 0, 0, 14, 1, 1, 1, 1);
+  w.fadeLabels(R);
+  assert.deepEqual([R.view()[7], R.view()[15]], [1, 0]);
+  g.trails = { reveal: {} };                               // the lookout lifts the fog
+  assert.equal(w.fade(200, 0), 1);
 });

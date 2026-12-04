@@ -181,7 +181,7 @@ export class River {
     const g = this.game, s = this.surf, r = s.press(kind, g.time);
     if (!r || r.result === "busy") return;
     if (r.result === "sloppy") { this.trickText("Sloppy!", true); g.audio?.judgment?.("miss"); g.input?.haptic?.("miss"); g.hud.shake(0.12); return; }
-    g.audio?.judgment?.(r.judgment); g.input?.haptic?.(r.judgment);
+    g.audio?.judgment?.(r.judgment); g.audio?.play?.("trick", s.combo || 1); g.input?.haptic?.(r.judgment);
     this.trickText(`${r.trick.name}${r.judgment === "perfect" ? " ✦" : ""} +${r.points}${r.bonus ? " · Full set!" : ""}${r.repeat ? " (again?)" : ""}`);
     this.anim = { kind: r.trick.id, t: 0, dur: SURGE * 0.6 };
     this.el?.pulse.classList.add("hit"); setTimeout(() => this.el?.pulse.classList.remove("hit"), 160);
@@ -251,6 +251,7 @@ export class River {
     track("first-use", { feature: "roll" });
     const g = this.game, b = g.boat;
     this.roll = null; b.capsized = false;
+    g.audio?.play?.("rollup");
     b.stability = j === "perfect" ? 0.55 : 0.4;
     this.rolls++; this.runRolls++;
     this.cooldownUntil = g.time + ROLL_COOLDOWN;

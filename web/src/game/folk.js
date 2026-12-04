@@ -3,7 +3,7 @@
 // heading down the river (they pass you, call out, and carry lanterns after
 // dark). An escort errand borrows one of them to follow your wake.
 //
-// The pure parts (KEEPERS, keeperLine, paddlerLine, trailPoint) take plain
+// The pure parts (KEEPERS, keeperLine, paddlerLine, trailPoint, dodgeLat) take plain
 // data so the tests run them in node. The Folk class owns the meshes.
 import { personMesh, BoatRig, boatMatrix } from "../render/boats.js";
 import { POINT_SOFT } from "../render/bridge.js";
@@ -57,6 +57,23 @@ export function trailPoint(trail, behind) {
     left -= d;
   }
   return { ...trail[0] };
+}
+
+// Where across the river a paddler should be, as a fraction of the half-width
+// (-1 river-left bank .. +1 river-right), to pass the rocks ahead. `rocks` are
+// {lateral (m, + river-right), r (m)}; `home` is the line the paddler likes.
+// Picks the free line nearest home, keeping `beam` metres (half a boat plus
+// some air) off each rock; with no free line it keeps `lat`.
+export const DODGE_BEAM = 1.3;
+export function dodgeLat(lat, home, half, rocks, beam = DODGE_BEAM) {
+  if (!rocks.length || half <= 0) return home;
+  const free = (f) => rocks.every((k) => Math.abs(f * half - k.lateral) >= k.r + beam);
+  let best = null;
+  for (let q = -8; q <= 8; q++) {
+    const f = q / 10;
+    if (free(f) && (best === null || Math.abs(f - home) < Math.abs(best - home))) best = f;
+  }
+  return best === null ? lat : best;
 }
 
 const NPC_KINDS = [["kayak", [0.85, 0.2, 0.15]], ["canoe", [0.2, 0.55, 0.35]], ["kayak", [0.95, 0.75, 0.15]]];
@@ -142,6 +159,14 @@ export class Folk {
       if (!p || i >= S.length - 2 || Math.hypot(p.x - b.x, p.z - b.z) > 520) { this.retire(n); continue; }
       const speed = flowSpeed(p) * 0.85 + n.push, gap = Math.max(0.5, Math.hypot(q.x - p.x, q.z - p.z));
       n.s += speed * dt / gap;
+      // Look ahead for rocks and ease across to a clear line, then back home.
+      const ahead = [];
+      for (const f of g.featureIdx?.near(p.x, p.z, 18) || []) {
+        if (f.kind === "rock" && f.river === S[0].river && f.s > p.s - 2 && f.s < p.s + 16) ahead.push(f);
+      }
+      n.home ??= n.lat;
+      const want = dodgeLat(n.lat, n.home, p.width / 2, ahead);
+      n.lat += clamp(want - n.lat, -0.9 * dt, 0.9 * dt);
       const u = n.s - i, lat = n.lat * p.width * 0.5;
       const x = p.x + (q.x - p.x) * u - p.tz * lat, z = p.z + (q.z - p.z) * u + p.tx * lat;
       const y = p.level + (q.level - p.level) * u;
@@ -165,7 +190,7 @@ export class Folk {
     if (this.paddlers.some((n) => n.active && n.river === hit.river && Math.abs(n.s - s) < 12)) return;
     const n = this.rig(i);
     if (!n) return;
-    Object.assign(n, { active: true, river: hit.river, s, lat: (rnd() - 0.5) * 0.9, push: 0.4 + rnd() * 0.6, name: NAMES[Math.floor(rnd() * NAMES.length)], k: Math.floor(rnd() * 12), said: false });
+    Object.assign(n, { active: true, river: hit.river, s, lat: (rnd() - 0.5) * 0.9, home: null, push: 0.4 + rnd() * 0.6, name: NAMES[Math.floor(rnd() * NAMES.length)], k: Math.floor(rnd() * 12), said: false });
     n.rig.setVisible(true);
   }
 
@@ -183,7 +208,8 @@ export class Folk {
     n.active = true; n.name = name; n.said = true;
     n.rig.setVisible(true);
     n.pose = { x: b.x - Math.cos(b.heading) * 8, y: b.y, z: b.z - Math.sin(b.heading) * 8, heading: b.heading, vx: 0, vz: 0, current: null };
-    this.escort = { npc: n, name, trail: [{ x: b.x, z: b.z }], far: 0 };
+    // The trail starts at the escort, so it follows your wake from the first metre.
+    this.escort = { npc: n, name, trail: [{ x: n.pose.x, z: n.pose.z }, { x: b.x, z: b.z }], behind: 8, far: 0 };
     return true;
   }
   endEscort() { const e = this.escort; if (!e) return; this.escort = null; this.retire(e.npc); }
@@ -194,27 +220,36 @@ export class Folk {
   onShuttle() {
     const e = this.escort; if (!e) return;
     const b = this.game.boat;
-    e.trail = [{ x: b.x, z: b.z }];
     Object.assign(e.npc.pose, { x: b.x - Math.cos(b.heading) * 8, z: b.z - Math.sin(b.heading) * 8 });
+    e.trail = [{ x: e.npc.pose.x, z: e.npc.pose.z }, { x: b.x, z: b.z }];
+    e.behind = 8;
   }
 
+  // The escort keeps to your wake: it moves along the trail of points you
+  // paddled (a distance behind you, measured along the trail), never in a
+  // straight line toward you, so it can't cut a bend across the land.
   tickEscort(dt) {
     const e = this.escort; if (!e) return;
     const g = this.game, b = g.boat, n = e.npc, P = n.pose;
+    // e.behind: how far back along the trail from its newest point.
     const last = e.trail[e.trail.length - 1];
-    if (Math.hypot(b.x - last.x, b.z - last.z) > 2) { e.trail.push({ x: b.x, z: b.z }); if (e.trail.length > 400) e.trail.shift(); }
-    const tgt = trailPoint(e.trail, 9);
-    if (!tgt || g.walker?.active) { if (P) { P.vx = 0; P.vz = 0; } return; }
+    let head = Math.hypot(b.x - last.x, b.z - last.z);
+    if (head > 2) { e.trail.push({ x: b.x, z: b.z }); e.behind = (e.behind ?? 9) + head; head = 0; if (e.trail.length > 400) e.trail.shift(); }
+    if (!P || g.walker?.active) { if (P) { P.vx = 0; P.vz = 0; } return; }
+    // Close the gap to 9 m behind you, a little faster than you when far back.
+    const gap = Math.max(0, e.behind + head - 9);
+    const sp = Math.min(gap * 0.9, Math.max(3.2, Math.hypot(b.vx, b.vz) * 1.1), 7);
+    e.behind = Math.max(0, e.behind - sp * dt);
+    const tgt = trailPoint(e.trail, e.behind);
+    if (!tgt) return;
     const dx = tgt.x - P.x, dz = tgt.z - P.z, d = Math.hypot(dx, dz);
-    const sp = Math.min(d * 0.9, Math.max(3.2, Math.hypot(b.vx, b.vz) * 1.1), 7);
-    if (d > 0.3) {
-      const ux = dx / d, uz = dz / d, nx = P.x + ux * sp * dt, nz = P.z + uz * sp * dt;
-      const wl = waterAt(g.world, nx, nz);
-      if (!Number.isNaN(wl)) { P.x = nx; P.z = nz; P.y = P.y + (wl - P.y) * clamp(dt * 8, 0, 1); }
-      else { P.x = tgt.x; P.z = tgt.z; }   // a bend cut short: catch up along your line
-      let dh = Math.atan2(uz, ux) - P.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    P.x = tgt.x; P.z = tgt.z;
+    const wl = waterAt(g.world, P.x, P.z);
+    if (!Number.isNaN(wl)) P.y = P.y + (wl - P.y) * clamp(dt * 8, 0, 1);
+    if (d > 0.01) {
+      let dh = Math.atan2(dz, dx) - P.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       P.heading += dh * clamp(dt * 3, 0, 1);
-      P.vx = ux * sp; P.vz = uz * sp;
+      P.vx = dx / Math.max(dt, 1e-3); P.vz = dz / Math.max(dt, 1e-3);
     } else { P.vx = 0; P.vz = 0; }
     P.current = b.current ? { vx: b.current.vx, vz: b.current.vz, cls: b.current.cls } : null;
   }

@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-03)
+
+Polish. No save changes.
+
+### Fixes
+- Rapids run open: flat shelves no longer lie across the channel at the
+  steps of narrow rapids (#3). River cells are now measured to the river's
+  line rather than to a sample several metres along it, and the bank's first
+  cell rises gently, so the water's edge sits at the real bank.
+- Trees no longer stand on portage and lookout trails: the paths bend round
+  the trunks, and no marker post stands inside one. The trail strip follows
+  the ground and no longer sinks into it between posts.
+- Passing paddlers ease round rocks instead of paddling through them, and an
+  escort keeps to your wake instead of cutting bends across the bank.
+
+### Feel
+- Sounds for deer, herons, otters and eagles as they bolt, fly or dive, for a
+  stone set on a cairn, for each trick on a play wave (brighter as the combo
+  grows) and for rolling back up.
+- Fog hides what is far off: in thick fog, place names, wave names and the
+  guide's rapid calls fade out beyond about 40 m (not on a lookout, where the
+  fog lifts).
 
 ## 0.3.0 (2026-12-03)
 

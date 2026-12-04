@@ -9,7 +9,7 @@
 // free text from players, no IP address (the relay never stores one).
 
 // The game's version. tests/insight.test.js checks it matches package.json.
-export const GAME_VERSION = "0.3.0";
+export const GAME_VERSION = "0.3.1";
 
 // Not /api/events: EasyPrivacy carries `/api/events|$ping,~third-party`, and
 // Forward One's beacons to that path never left browsers with uBlock Origin
