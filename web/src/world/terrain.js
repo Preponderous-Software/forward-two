@@ -6,6 +6,7 @@
 import { fbm, ridged, smoothstep, lerp, clamp } from "./noise.js";
 import { buildRivers, LAKE, SEA_LEVEL } from "./rivers.js";
 import { hash2 } from "./rng.js";
+import { buildCoast, coastHeight, caveOpenAt, TIDE_MAX } from "./coast.js";
 
 export const PRESETS = {
   full: { n: 1025, cell: 3 },
@@ -47,7 +48,9 @@ export function buildSkeleton(seed = 1, preset = "full") {
   }
   const seeds = { x: Float32Array.from(sx), z: Float32Array.from(sz), level: Float32Array.from(sLevel),
     half: Float32Array.from(sHalf), river: Int16Array.from(sRiver), index: Int32Array.from(sIndex), count: sx.length };
-  return { seed, preset, n, cell, size, rivers, lake, seeds };
+  // The coast past Saltmouth (world/coast.js): cheap, so part of the skeleton.
+  const coast = buildCoast(size, seed, cell);
+  return { seed, preset, n, cell, size, rivers, lake, seeds, coast };
 }
 
 // Build the world: {n, cell, size, heights, colors, water, nearest, nearDist, seeds, rivers, lake}
@@ -100,6 +103,9 @@ export function buildGrids(skel, onProgress = null) {
   report(0.2, "Mountains");
   const heights = new Float32Array(N);
   const water = new Float32Array(N).fill(NaN);
+  // Cells the tide reaches (world/coast.js): 1 sea or shore, 2 + k cave k.
+  const tidal = new Uint8Array(N);
+  const coast = skel.coast, cz = { h: 0, reach: 600, cave: 0 };
   for (let j = 0; j < n; j++) {
     if ((j & 63) === 0) report(0.2 + 0.5 * j / n, "Mountains");
     for (let i = 0; i < n; i++) {
@@ -107,6 +113,9 @@ export function buildGrids(skel, onProgress = null) {
       let h = baseHeight(x, z, size, seed);
       const k = nearest[c], d = best[c];
       const w = seeds.level[k], half = seeds.half[k], isLake = seeds.river[k] < 0;
+      // The coast (world/coast.js) shapes the ground before the river carves it.
+      let reach = 600;
+      if (coast) { coastHeight(coast, x, z, h, d, cz, w, half); h = cz.h; reach = cz.reach; }
       const cls = isLake ? 0 : rivers[seeds.river[k]].samples[seeds.index[k]].cls;
       // Gorges get steep walls; meadows get wide, soft floors.
       const wall = cls >= 4 ? 1.4 : cls === 3 ? 0.55 : 0.12 + 0.05 * cls;
@@ -114,7 +123,7 @@ export function buildGrids(skel, onProgress = null) {
       const isSea = w <= 0.7 && h < 2;
       if (!isSea) {
         const above = w + 2.5 + d * 0.035;
-        if (h < above && d < 600) h = lerp(above, h, smoothstep(300, 600, d));
+        if (h < above && d < reach) h = lerp(above, h, smoothstep(reach / 2, reach, d));
         const bank = d - half;
         // The lip rises from 0.25 m over the first cell: a cell just outside
         // the channel at the full 0.9 m tilted the whole grid triangle toward
@@ -135,13 +144,14 @@ export function buildGrids(skel, onProgress = null) {
       heights[c] = h;
       if (isLake ? lake.inside(x, z) : d <= half + 0.6) water[c] = w;
       if (Number.isNaN(water[c]) && h < SEA_LEVEL) water[c] = SEA_LEVEL;
+      if (coast && cz.reach < 600 && h < TIDE_MAX + 0.3 && (Number.isNaN(water[c]) || water[c] <= TIDE_MAX + 0.01)) tidal[c] = cz.cave ? 1 + cz.cave : 1;
     }
   }
 
   report(0.75, "Colour");
   const colors = paintGround(heights, water, nearest, seeds, rivers, n, cell, size, seed);
   report(0.95, "Done");
-  return { heights, colors, water, nearest, nearDist: best };
+  return { heights, colors, water, nearest, nearDist: best, tidal };
 }
 
 // The grid keeps one seed per cell, and river samples are 3 m apart, so on the
@@ -254,11 +264,18 @@ export function riverAt(world, x, z) {
   return { river: r, sample: p, dist: Math.sqrt(bd), lateral: lat };
 }
 
-// Water surface level at (x, z), or NaN on dry land.
+// Water surface level at (x, z), or NaN on dry land. On the coast the sea
+// stands at world.tide (game/tide.js sets it each tick; mean sea level when
+// unset): a tidal cell is wet below it, and a cave's passage is dry (shut)
+// while the tide is too high for a boat under its roof.
 export function waterAt(world, x, z) {
-  const { n, cell, water } = world;
+  const { n, cell, water, tidal } = world;
   const gx = x / cell, gz = z / cell;
-  if (gx < 0 || gz < 0 || gx > n - 1 || gz > n - 1) return SEA_LEVEL;
-  const i = Math.round(gx), j = Math.round(gz);
-  return water[j * n + i];
+  if (gx < 0 || gz < 0 || gx > n - 1 || gz > n - 1) return world.tide || SEA_LEVEL;
+  const c = Math.round(gz) * n + Math.round(gx), w = water[c];
+  if (!tidal || !tidal[c]) return w;
+  const sea = world.tide || SEA_LEVEL;
+  if (tidal[c] >= 2 && !caveOpenAt(sea)) return NaN;
+  const top = Number.isNaN(w) || w <= SEA_LEVEL ? sea : Math.max(w, sea);   // a river cell keeps its own level above the sea
+  return world.heights[c] < top ? top : Number.isNaN(w) || w <= SEA_LEVEL ? NaN : w;
 }
