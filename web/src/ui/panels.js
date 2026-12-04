@@ -118,7 +118,7 @@ export class CampPanel extends Panel {
     const shuttle = g.places.camps.filter((x) => x !== c && (g.journal.has(x.id) || g.progress?.shuttleOK?.(x.id)));
     const tabs = ["camp", "boats", "gear", "jobs", "shuttle"].map((t) => `<button class="btn tab ${this.tab === t ? "" : "ghost"}" data-tab="${t}">${TAB_ICON[t]}${{ camp: "Camp", boats: "Boats", gear: "Gear", jobs: "Jobs", shuttle: "Shuttle" }[t]}</button>`).join("");
     let body = "";
-    if (this.tab === "camp") body = `<p>${esc(c.blurb)}</p><div class="row"><button class="btn" id="c-rest">Rest until ${g.night > 0.5 ? "morning" : "evening"}</button><span class="small">Repairs your boat and saves.</span></div><p class="small">Hull ${(g.boat.hull * 100).toFixed(0)}% · Pay ${g.journal.pay}</p>`;
+    if (this.tab === "camp") body = `<p>${esc(c.blurb)}</p><div class="row"><button class="btn" id="c-rest">Rest until ${g.restUntil?.() ?? (g.night > 0.5 ? "morning" : "evening")}</button><span class="small">Repairs your boat and saves.</span></div><p class="small">Hull ${(g.boat.hull * 100).toFixed(0)}% · Pay ${g.journal.pay}</p>`;
     if (this.tab === "boats") body = `<div class="tiles">${Object.entries(BOATS).map(([k, b]) => `<button class="tile ${g.boat.kind === k ? "sel" : ""}" data-boat="${k}">${boatArt(k, k === g.boat.kind && g.colour ? g.colour : b.colour)}<b>${b.name}</b>${owned.has(k) ? (g.boat.kind === k ? "in use" : "take it") : `<span class="price">${prices[k]} pay</span>`}<span class="stats" aria-label="speed ${Math.round(b.top / 2)}, turn ${Math.round(b.turn * 2)}, steady ${Math.round(b.stability * 3)}, cargo ${b.cargo}"><span>speed</span>${pips(Math.round(b.top / 2))}<span>turn</span>${pips(Math.round(b.turn * 2))}<span>steady</span>${pips(Math.round(b.stability * 3))}<span>cargo</span>${pips(b.cargo)}</span></button>`).join("")}</div>`;
     if (this.tab === "gear") body = (g.progress?.gearHtml() || "") + (g.tackle?.paintHtml?.() || "");   // tackle: boat paint
     if (this.tab === "jobs") body = (g.errands?.boardHtml?.(c) || "") + (g.jobs.active ? `<div class="list"><div class="item"><span>Carrying ${esc(g.jobs.active.good)} to ${esc(g.jobs.active.toName)}</span><button class="btn ghost" id="c-drop">Leave it</button></div></div>` : "") +
@@ -159,6 +159,7 @@ export class JournalPanel extends Panel {
       ${g.ashore?.journalHtml?.() || ""}
       ${g.tide?.journalHtml?.() || ""}
       ${g.trails?.journalHtml?.(badge) || ""}
+      ${g.expedition?.journalHtml?.() || ""}
       <h3>Places</h3><div class="tiles">${places.map((p) => tile(j.has(p.id), placeBadge(p, j.has(p.id)), j.has(p.id) ? p.name : "Unknown", j.has(p.id) ? p.blurb : "Not found yet")).join("")}</div>
       <h3>Feats</h3><div class="tiles">${FEATS.map((f) => tile(j.feats.has(f.id), badge(f.icon, j.feats.has(f.id), { feat: true }), f.name, f.text)).join("")}</div>
       <h3>Races</h3><div class="list">${races}</div></div>`;

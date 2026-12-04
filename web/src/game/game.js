@@ -129,6 +129,7 @@ export class Game {
     this.coach = new GameCoach(this, this.uiRoot);   // first five minutes + quiet-river hints
     try { const { Trails } = await import("./trails.js"); this.trails = new Trails(this); } catch (e) { console.warn("trails", e); }   // portages, lookouts, wildlife
     try { const { Tide } = await import("./tide.js"); this.tide = new Tide(this); } catch (e) { console.warn("tide", e); }   // 0.5.0 coast: tide, sea caves, swell, Wren's coast errands
+    try { const { Expedition } = await import("./expedition.js"); this.expedition = new Expedition(this); } catch (e) { console.warn("expedition", e); }   // expedition: source to sea (game/expedition.js)
     this.canvas.addEventListener("pointerdown", () => { this.camState.freeUntil = performance.now() + 4000; });
     this.canvas.addEventListener("wheel", () => { this.camState.freeUntil = performance.now() + 4000; }, { passive: true });
     this.boatsOwned = new Set(["raft"]);
@@ -200,13 +201,18 @@ export class Game {
     if (f?.kind === "rock" && HIT.has(verdict.judgment)) dodge(this.boat, f, verdict.call.call);
   }
 
+  // What a rest skips to: the evening, or (after dark, or from 19:00 on, when a
+  // summer sun is still up but the evening has come) the next morning.
+  restUntil() { return this.night > 0.5 || this.clock >= 19 / 24 ? "morning" : "evening"; }
+
   restAt(camp) {
     const evening = 19.5 / 24, morning = 7 / 24;
-    const target = this.night > 0.5 ? morning : evening;
+    const target = this.restUntil() === "morning" ? morning : evening;   // 0.5.0: was night-only, so 19:30 rested "until evening" again
     if (target <= this.clock) this.dayCount = (this.dayCount || 0) + 1;
     this.clock = target;
     this.boat.hull = 1; this.boat.stability = 1;
     this.hud.toast(`You rest at ${camp.name}. The boat is patched.`);
+    this.expedition?.onRest?.(camp, target === morning);   // expedition: a night's camp closes the day's stage
     this.save.write();
   }
 
@@ -218,6 +224,7 @@ export class Game {
     b.y = waterAt(this.world, x, z) || b.y;
     this.jobs?.onShuttle?.();
     this.life?.onShuttle?.();
+    this.expedition?.onShuttle?.();   // expedition: the truck ends a source-to-sea run
     this.clock += 3 / 24; if (this.clock >= 1) { this.clock -= 1; this.dayCount = (this.dayCount || 0) + 1; }
     this.caller.reset();
     this.snapCamera();
@@ -358,7 +365,7 @@ export class Game {
     // Flow burst.
     if (this.caller.flow >= 1 && !this.flowBurst) { this.flowBurst = true; this.hud.flash("In the line!"); this.journal.onFlow(); }
     if (this.caller.flow < 0.6) this.flowBurst = false;
-    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach, this.life, this.river, this.ashore]) s?.tick?.(dt);
+    for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach, this.life, this.river, this.ashore, this.expedition]) s?.tick?.(dt);   // expedition: last, so its prompt wins
     this.juice?.tick(dt);
     this.trails?.tick(dt);
     this.tide?.tick(dt);   // 0.5.0 coast: sets world.tide and world.seaT
@@ -443,7 +450,7 @@ export class Game {
     surfDraw(R, this.surf, this.kit.cam.tx, this.kit.cam.tz, this.time);
     this.bridge.transform(this.cloudSlot, driftClouds(this.time, this.cloudMat ||= new Float32Array(16)));
     this.walker.draw();
-    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach, this.life, this.river, this.ashore]) s?.draw?.(R, this.labelText, dt);
+    for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach, this.life, this.river, this.ashore, this.expedition]) s?.draw?.(R, this.labelText, dt);
     this.juice?.draw(R, dt);
     this.trails?.draw(R, this.labelText, dt);
     this.tide?.draw(R, this.labelText, dt);   // 0.5.0 coast: the sea on the tide, surf, swell, seals

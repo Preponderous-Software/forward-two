@@ -49,6 +49,9 @@ export const FEATS = [
   // 0.5.0: the coast past Saltmouth (game/tide.js; badge art there too).
   { id: "low-water", name: "Low Water", text: "Paddle right through a sea cave at low tide.", icon: "seacave" },
   { id: "coastwise", name: "Coastwise", text: "Find every cove, island and cave on the coast.", icon: "tide" },
+  // 0.5.0: the source-to-sea expedition (game/expedition.js; badge art in ui/expedition-art.js).
+  { id: "expedition", name: "Expedition", text: "Paddle source to sea as an expedition, camping each night.", icon: "pack" },
+  { id: "expedition-gold", name: "Gold Expedition", text: "Finish an expedition with a gold medal.", icon: "compass" },
 ];
 
 export class Journal {
