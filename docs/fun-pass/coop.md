@@ -208,7 +208,33 @@ card.
 
 ## Playtest
 
-`docs/playtests/0.5.0/coop/`:
-see the file list there; made by a two-page Playwright run against a local
-relay on 127.0.0.1:8874 (desktop 1280x720 page "Alder" leads and guides; phone
-390x844 touch page "Birch" joins by typing the code and paddles).
+Stills in `docs/playtests/0.5.0/coop/`. They come from one two-page Playwright
+run against a local relay on 127.0.0.1:8874. Page "Alder" is a 1280x720
+desktop; it leads and guides. Page "Birch" is a 390x844 touch phone; it joins
+by typing the code in lower case with a space, and it paddles. The run passed
+end to end with no page errors.
+
+- `party-card-desktop.jpg`: Alder's party card after "Start a party", with the code and link.
+- `party-card-phone.jpg`: Birch's card after joining by typed code.
+- `partners-desktop.jpg`, `partners-phone.jpg`: both boats at the Meadow Sprint
+  start, with the coloured ring, name tag and party strip chip.
+- `regroup-phone.jpg`: Birch about 95 m upstream after Alder pressed Y. It
+  shows the "Regroup: Alder 80 m" chip and the beacon.
+- `map-phone.jpg`: the party and the regroup mark on the map.
+- `fire-desktop.jpg`: Alder at Meadow Fork, with "Round the fire" showing
+  Birch's creel and the "Give Birch a fish" tiles.
+- `fire-gift-phone.jpg`: Birch after the gift arrived; the trout moved between
+  creels through the relay. Alder then cooked Fish on a stick, and Birch got
+  the same meal and perk (the script waited for it).
+- `guide-desktop.jpg`: Alder guiding a co-op descent, with the call buttons
+  and the Z/X/V/Q key hints.
+- `call-desktop.jpg`, `call-phone.jpg`: Birch receiving a call. The pop is held
+  on screen for these stills, because a SwiftShader screenshot takes longer
+  than the pop lasts. A run earlier the same day caught "Eddy out!" without
+  any help.
+
+Not checked in a browser: a full co-op descent to the shared result card.
+The tests cover it, but the run was cancelled after the calls. Also unchecked:
+a real phone, a real gamepad, sound, and real network latency. Every
+SwiftShader page screenshot took 20 to 60 s; when one timed out, the script
+fell back to a still of the canvas alone.
