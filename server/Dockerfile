@@ -13,6 +13,8 @@ COPY web/src/net/insight-schema.js ./web/src/net/insight-schema.js
 # The race courses' gates are rebuilt from the world seed (rivers only).
 COPY web/src/world/ ./web/src/world/
 COPY web/src/game/courses.js ./web/src/game/courses.js
+# Co-op: fish species and dishes, to check gifts and shared meals (0.5.0).
+COPY web/src/game/fishing.js ./web/src/game/fishing.js
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]

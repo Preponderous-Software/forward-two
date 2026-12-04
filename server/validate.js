@@ -1,4 +1,5 @@
 // Input checks for the live protocol and the ghost API. Pure functions.
+import { SPECIES_BY_ID, RECIPES } from "../web/src/game/fishing.js";   // co-op: fish and dishes (pure, no DOM)
 
 export const WORLD_MIN = 0, WORLD_MAX = 3100, MAX_SPEED = 30;
 // "walker" is a paddler ashore at a camp (drawn as a person).
@@ -58,3 +59,46 @@ export function cleanState(m) {
 
 export const MIN_RACE_MS = 1000, MAX_RACE_MS = 60 * 60 * 1000;
 export const validRaceMs = (ms) => fin(ms) && ms >= MIN_RACE_MS && ms <= MAX_RACE_MS;
+
+// ------------------------------------------------------------ co-op (0.5.0)
+// Parties, co-op descents and the shared fire (server/party.js). Each check
+// returns a boolean or a clean value (null when bad), and never throws.
+
+// A party code is a bird and three digits ("HERON-482"): easy to read out
+// loud or type on a phone. Clients normalise case and spaces first.
+export const PARTY_CODE_RE = /^[A-Z]{3,10}-[0-9]{3}$/;
+export const PARTY_WORDS = ["HERON", "OTTER", "DIPPER", "OSPREY", "BEAVER", "SALMON", "EGRET", "PLOVER", "WREN", "TEAL", "GREBE", "TROUT", "MINK", "LOON", "KESTREL", "MALLARD"];
+export const COOP_ROLES = new Set(["guide", "paddler"]);
+export const COOP_CALLS = new Set(["left", "right", "eddy", "stop"]);
+export const CAMP_RE = /^[a-z0-9-]{1,24}$/;
+export const CREEL_MAX = 6;           // matches CREEL in web/src/game/ashore.js
+const RECIPE_IDS = new Set(RECIPES.map((r) => r.id));
+
+export const validPartyCode = (c) => typeof c === "string" && PARTY_CODE_RE.test(c);
+export const validCall = (k) => typeof k === "string" && COOP_CALLS.has(k);
+export const validRole = (r) => typeof r === "string" && COOP_ROLES.has(r);
+export const validDish = (d) => typeof d === "string" && RECIPE_IDS.has(d);
+export const validCamp = (c) => typeof c === "string" && CAMP_RE.test(c);
+export const validPlayerId = (id) => Number.isInteger(id) && id > 0;
+// A small count the client reports (swims, calls followed): 0..999.
+export const validCount = (n) => Number.isInteger(n) && n >= 0 && n <= 999;
+
+// One fish: {id, kg}, a known species at a weight it can have (2 % slack for
+// rounding). Returns a clean copy or null.
+export function cleanFish(f) {
+  if (!f || typeof f !== "object" || typeof f.id !== "string" || !fin(f.kg)) return null;
+  const sp = Object.prototype.hasOwnProperty.call(SPECIES_BY_ID, f.id) ? SPECIES_BY_ID[f.id] : null;
+  if (!sp) return null;
+  const [a, b] = sp.kg;
+  if (f.kg < a * 0.98 - 0.01 || f.kg > b * 1.02 + 0.01) return null;
+  return { id: sp.id, kg: Math.round(f.kg * 100) / 100 };
+}
+
+// A creel as the client declares it at the fire: at most CREEL_MAX fish, each
+// one valid. One bad fish refuses the whole list (null).
+export function cleanCreel(list) {
+  if (!Array.isArray(list) || list.length > CREEL_MAX) return null;
+  const out = [];
+  for (const f of list) { const c = cleanFish(f); if (!c) return null; out.push(c); }
+  return out;
+}
