@@ -73,11 +73,12 @@ a 0.2.1-shaped save (`tests/trails.test.js`).
 - `ui/badges.js` is not edited: trails.js adds its badge art to `ART` at import.
 
 ## Known gaps
-- Trees from the forest can stand on a trail (it is walkable through them).
-- The trail strip follows interpolated ground and can dip into coarse terrain on
-  the tiny world.
+- (0.3.1) Trails bend round tree trunks (`steerAroundTrees`), and the strip
+  is laid on the highest terrain triangle across its width, so it no longer
+  dips into coarse terrain. On steep side slopes it reads as a level cut path.
 - Carry speed is the normal walk/run speed.
-- No sounds for animals or the cairn (juice lane owns audio).
+- (0.3.1) Animals call as they bolt, fly or dive, and the cairn clacks when
+  you add a stone (`audio/sfx.js`).
 
 ## Screenshots
 `docs/playtests/0.3.0/trails/`: tiny world 01, 04-06 (portage ahead, put-in, relaunch, trailhead); small world a1 (carrying a canoe), a2-a4 (summit reveal and named view), a5 (your stone on the cairn), a6-* (deer, heron, otter, eagle), a7 (heron in flight).

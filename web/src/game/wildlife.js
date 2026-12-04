@@ -183,10 +183,20 @@ export class Wildlife {
       if (a.kind === "eagle" && d > 900) { a.near = false; continue; }
       a.near = true; a.t += dt; a.phase += dt;
       const startle = startleDistance(a.kind, onFoot);
+      const was = a.state, under = a.hidden;
       if (a.kind === "deer") this.deer(a, dt, me, d < startle, w);
       else if (a.kind === "heron") this.heron(a, dt, me, d < startle, w);
       else if (a.kind === "otter") this.otter(a, dt, me, d < startle, w);
       else this.eagle(a, dt, w);
+      // Calls: when a deer bolts, a heron lifts off or an otter dives, and
+      // now and then from an eagle overhead. Quieter with distance.
+      const loud = clamp(1 - d / (a.kind === "eagle" ? 260 : 90), 0, 1);
+      if (loud > 0) {
+        const bolted = a.state !== was && (a.state === "flee" || a.state === "fly");
+        const dived = a.kind === "otter" && a.hidden && !under;
+        if (bolted || dived) g.audio?.play?.(a.kind, loud);
+        if (a.kind === "eagle" && (a.cryT = (a.cryT ?? 6 + a.id % 9) - dt) <= 0) { a.cryT = 18 + Math.random() * 20; g.audio?.play?.("eagle", loud); }
+      }
       // Spotting: close enough, and not under water.
       if (!a.hidden && d < ANIMALS[a.kind].spot) this.onSpot?.(a);
     }

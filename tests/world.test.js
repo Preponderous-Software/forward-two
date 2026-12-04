@@ -32,6 +32,26 @@ test("water sits above the bed along every river", () => {
   }
 });
 
+// Issue #3: on the 6 m grid, cells inside narrow rapids were measured to a
+// sample two steps along the river, carved as bank, and dammed the channel
+// with dry shelves. The middle half of every rapid must now be under water.
+test("whitewater channels are open: no ground above the water mid-channel (small world)", () => {
+  const small = generateWorld(1, "small");
+  const dry = [];
+  for (const r of small.rivers) {
+    const S = r.samples;
+    for (let i = 3; i < S.length - 3; i++) {
+      const p = S[i];
+      if (p.cls < 3 || S[i - 3].level - S[i + 3].level > 2) continue; // falls drop by design
+      for (const f of [-0.25, 0, 0.25]) {
+        const x = p.x - p.tz * f * p.width, z = p.z + p.tx * f * p.width;
+        if (heightAt(small, x, z) > p.level) dry.push(`${r.id}#${i}@${f}`);
+      }
+    }
+  }
+  assert.deepEqual(dry, []);
+});
+
 test("the skeleton is cheap and matches the grids' world", () => {
   const sk = buildSkeleton(1, "tiny");
   assert.equal(sk.rivers.length, world.rivers.length);

@@ -16,7 +16,7 @@ export const LOOKOUT_NAMES = {
 };
 export const MAX_LOOKOUTS = 4, MIN_RISE = 20;
 
-const dry = (w, x, z) => x > 4 && z > 4 && x < w.size - 4 && z < w.size - 4 && Number.isNaN(waterAt(w, x, z));
+export const dry = (w, x, z) => x > 4 && z > 4 && x < w.size - 4 && z < w.size - 4 && Number.isNaN(waterAt(w, x, z));
 
 // A polyline resampled every `step` metres.
 export function resample(pts, step) {
@@ -56,6 +56,62 @@ export function distToPath(pts, x, z) {
     if (d < best) best = d;
   }
   return best;
+}
+
+// Keep trunks off a footpath. The forest is grown before the trails are laid
+// (in the world worker), so the path bends round it instead: an inner point
+// that stands in a trunk is pushed out of it, and a segment that brushes one
+// gets a detour point beside the tree. The ends (bank landings, trailhead,
+// summit) never move. `trees` is a featureIndex of {x, z, r}; `ok(x, z)`
+// says whether a detour point may go there (dry ground).
+export const TRAIL_CLEAR = 0.95;   // the strip's half-width (0.75 m) plus a little air
+export function steerAroundTrees(path, trees, ok, clear = TRAIL_CLEAR) {
+  if (!trees || path.length < 2) return path;
+  const blocker = (x, z, extra) => {
+    let best = null, bd = Infinity;
+    for (const t of trees.near(x, z, extra + 3)) {
+      const d = Math.hypot(t.x - x, t.z - z) - t.r - clear;
+      if (d < 0 && d < bd) { bd = d; best = t; }
+    }
+    return best;
+  };
+  const away = (t, x, z, fx, fz) => {
+    let ux = x - t.x, uz = z - t.z, L = Math.hypot(ux, uz);
+    if (L < 1e-3) { ux = fx; uz = fz; L = Math.hypot(ux, uz) || 1; }
+    const R = t.r + clear + 0.05;
+    return [t.x + ux / L * R, t.z + uz / L * R];
+  };
+  let P = path.map((q) => [q[0], q[1]]);
+  for (let pass = 0; pass < 3; pass++) {
+    // Points standing in a trunk step out of it.
+    for (let i = 1; i < P.length - 1; i++) {
+      const t = blocker(P[i][0], P[i][1], 0);
+      if (!t) continue;
+      const [px, pz] = P[i - 1], [nx, nz] = P[i + 1];
+      const q = away(t, P[i][0], P[i][1], -(nz - pz), nx - px);
+      if (ok(q[0], q[1])) P[i] = q;
+    }
+    // Segments that pass a trunk get a detour point beside it.
+    const out = [P[0]];
+    let changed = false;
+    for (let i = 1; i < P.length; i++) {
+      const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      let worst = null, wd = Infinity, wt = 0;
+      for (const t of trees.near((ax + bx) / 2, (az + bz) / 2, Math.sqrt(L2) / 2 + 3)) {
+        const u = Math.max(0, Math.min(1, ((t.x - ax) * dx + (t.z - az) * dz) / L2));
+        const d = Math.hypot(ax + dx * u - t.x, az + dz * u - t.z) - t.r - clear;
+        if (d < 0 && d < wd && u > 0.02 && u < 0.98) { wd = d; worst = t; wt = u; }
+      }
+      if (worst) {
+        const q = away(worst, ax + dx * wt, az + dz * wt, -dz, dx);
+        if (ok(q[0], q[1])) { out.push(q); changed = true; }
+      }
+      out.push(P[i]);
+    }
+    P = out;
+    if (!changed) break;
+  }
+  return P;
 }
 
 // A point on the bank beside river sample p, on side `side` (+1 river-right,

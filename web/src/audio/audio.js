@@ -101,7 +101,8 @@ export class Audio {
   }
 
   // A named one-shot from audio/sfx.js (toast, click, discover, feat, unlock,
-  // medal-gold/silver/bronze, rank, thud, gull). The same sound at most every
+  // medal-gold/silver/bronze, rank, thud, gull, deer, heron, otter, eagle,
+  // cairn, trick, rollup). The same sound at most every
   // 80 ms, so a burst of toasts is one chime.
   play(name, k = 1) {
     const f = SFX[name];

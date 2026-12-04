@@ -432,7 +432,8 @@ export class Game {
     for (const c of this.caller.calls) {
       const f = c.feature; if (!f) continue;
       const col = { left: [0.2, 0.7, 1], right: [1, 0.55, 0.15], forward: [0.3, 1, 0.4], back: [1, 0.3, 0.3] }[c.call];
-      R.points.push(f.x, f.y + 1.6, f.z, 12, 0.6, col[0], col[1], col[2], 0.9, 0);
+      const seen = this.weather?.fade?.(f.x, f.z) ?? 1;   // fog hides far calls
+      if (seen > 0.01) R.points.push(f.x, f.y + 1.6, f.z, 12, 0.6, col[0], col[1], col[2], 0.9 * seen, 0);
     }
     drawStars(R, this.kit.cam, night, this.time);
     surfDraw(R, this.surf, this.kit.cam.tx, this.kit.cam.tz, this.time);
@@ -450,6 +451,7 @@ export class Game {
     this.bridge.rows("_f2_lines", R.lines.view(), 10);
     this.bridge.rows("_f2_wide_lines", R.wide.view(), 13);
     this.bridge.rows("_f2_lights", R.lights.view(), 12);
+    this.weather?.fadeLabels?.(R.labels);   // fog hides far labels
     this.bridge.labels(R.labels.view(), this.labelText.join("\x1f"));
     this.hud.update(dt);
     this.audio?.tick?.(dt);

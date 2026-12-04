@@ -88,13 +88,14 @@ A new optional `life` field:
 
 ## Known gaps
 
-- Fog is purely visual: it does not hide the rapid calls or labels.
+- (0.3.1) Fog now fades labels and rapid calls beyond about 40 m in thick fog
+  (`fogFade` in weather.js), except during a lookout reveal.
 - The weather is not on the map.
 - Other players do not see your pennant.
-- NPC paddlers follow the river centreline with an offset, so they pass through
-  rocks in rapids. They do not spawn in class III+ water.
-- The escort companion can cut a corner across land; it snaps back to your
-  wake.
+- (0.3.1) NPC paddlers ease round rocks ahead (`dodgeLat` in folk.js). They
+  still do not spawn in class III+ water.
+- (0.3.1) The escort companion moves along your wake by distance, so it no
+  longer cuts corners across land.
 - The engine draws the sky itself, so rain cannot grey it. Rain dims the sun and
   turns the clouds and water grey instead; the soft grey "deck" points barely
   show in the headless stills.

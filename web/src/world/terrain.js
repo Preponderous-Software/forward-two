@@ -94,6 +94,8 @@ export function buildGrids(skel, onProgress = null) {
     }
   }
 
+  refineToPolyline(nearest, best, seeds, rivers, n, cell);
+
   // Heights: the base land, raised to sit above the nearest water, then carved.
   report(0.2, "Mountains");
   const heights = new Float32Array(N);
@@ -114,7 +116,11 @@ export function buildGrids(skel, onProgress = null) {
         const above = w + 2.5 + d * 0.035;
         if (h < above && d < 600) h = lerp(above, h, smoothstep(300, 600, d));
         const bank = d - half;
-        const valley = w + 0.9 + Math.max(0, bank - floorW) * wall + Math.min(bank, floorW) * 0.04;
+        // The lip rises from 0.25 m over the first cell: a cell just outside
+        // the channel at the full 0.9 m tilted the whole grid triangle toward
+        // it, and the waterline crossed half a coarse cell into narrow water.
+        const lip = lerp(0.25, 0.9, smoothstep(0, cell, bank));
+        const valley = w + lip + Math.max(0, bank - floorW) * wall + Math.min(bank, floorW) * 0.04;
         if (bank > 0) h = Math.min(h, valley);
         else {
           if (isLake) {
@@ -136,6 +142,35 @@ export function buildGrids(skel, onProgress = null) {
   const colors = paintGround(heights, water, nearest, seeds, rivers, n, cell, size, seed);
   report(0.95, "Done");
   return { heights, colors, water, nearest, nearDist: best };
+}
+
+// The grid keeps one seed per cell, and river samples are 3 m apart, so on the
+// 6 m (small) and 12 m (tiny) grids most samples never land in a cell of their
+// own and the sweep above finds a sample two or three steps along the river:
+// a cell 3.5 m off the centreline measured 5.6 m, was carved as bank and
+// dammed narrow rapids with dry shelves (issue #3). Measure every river cell
+// to the river's polyline near its seed instead, and point it at the closer
+// end of the nearest segment.
+const REFINE_WINDOW = 4;
+function refineToPolyline(nearest, best, seeds, rivers, n, cell) {
+  const first = [];
+  for (let k = 0; k < seeds.count; k++) if (seeds.river[k] >= 0 && first[seeds.river[k]] === undefined) first[seeds.river[k]] = k;
+  for (let c = 0; c < n * n; c++) {
+    const k = nearest[c];
+    if (k < 0) continue;
+    const ri = seeds.river[k];
+    if (ri < 0) continue;
+    const S = rivers[ri].samples, x = (c % n) * cell, z = Math.floor(c / n) * cell;
+    let bd = best[c], bk = k;
+    const lo = Math.max(0, seeds.index[k] - REFINE_WINDOW), hi = Math.min(S.length - 1, seeds.index[k] + REFINE_WINDOW);
+    for (let q = lo; q < hi; q++) {
+      const a = S[q], b = S[q + 1], ex = b.x - a.x, ez = b.z - a.z, l2 = ex * ex + ez * ez;
+      const t = l2 > 0 ? clamp(((x - a.x) * ex + (z - a.z) * ez) / l2, 0, 1) : 0;
+      const d = Math.hypot(x - a.x - ex * t, z - a.z - ez * t);
+      if (d < bd) { bd = d; bk = first[ri] + (t < 0.5 ? q : q + 1); }
+    }
+    best[c] = bd; nearest[c] = bk;
+  }
 }
 
 // Linear RGB per sample from height, slope, water and region.

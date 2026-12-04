@@ -75,7 +75,8 @@ dropped one by one.
   sit in long calm stretches.
 - Remote players do not see your tricks or roll (net sends position/heading only;
   spins show, enders do not).
-- No audio of its own: reuses judgment/splash sounds (lane "juice" may add).
+- (0.3.1) Tricks whoosh (brighter with the combo) and rolling up has its own
+  sound, on top of the judgment and splash sounds.
 - Not tuned against a bot: the surf numbers were checked in tests (an idle
   ride lasts ~8 s; steady perfect tricks never flush).
 

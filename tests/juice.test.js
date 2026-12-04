@@ -196,3 +196,12 @@ test("Juice reacts to hits, drops and waves without touching the sim, and reduce
   j.draw(R, 1 / 60);
   assert.equal(R.points.rows.length, j.particles.count);
 });
+
+test("0.3.1: animals, the cairn and river tricks have sounds of their own", () => {
+  for (const n of ["deer", "heron", "otter", "eagle", "cairn", "trick", "rollup"]) assert.ok(SFX_NAMES.includes(n), n);
+  // Animal calls go on the ambience bus, under the river.
+  const buses = [];
+  const param = () => ({ setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const amb = {}, stub = { ambBus: amb, sfx: {}, _tone(t, f, d, p, ty, bus) { buses.push(bus); return { frequency: param() }; }, _noise(t, d, ty, f, q, p, at, bus) { buses.push(bus); return { frequency: param() }; } };
+  for (const n of ["deer", "heron", "otter", "eagle"]) { buses.length = 0; SFX[n](stub, 0, 1); assert.ok(buses.length && buses.every((b) => b === amb), `${n} on the ambience bus`); }
+});

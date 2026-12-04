@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import { generateWorld, heightAt, waterAt } from "../web/src/world/terrain.js";
 import { buildRapids } from "../web/src/sim/rapids.js";
 import { Places } from "../web/src/game/places.js";
-import { MeshBuilder } from "../web/src/render/meshes.js";
-import { portageRoutes, lookoutRoutes, distToPath, resample, pathLength, normalizeTrails, MIN_RISE } from "../web/src/game/trail-layout.js";
+import { MeshBuilder, forestMeshes } from "../web/src/render/meshes.js";
+import { featureIndex } from "../web/src/sim/boat.js";
+import { portageRoutes, lookoutRoutes, distToPath, resample, pathLength, normalizeTrails, MIN_RISE, steerAroundTrees, TRAIL_CLEAR, dry } from "../web/src/game/trail-layout.js";
 import { placeWildlife, startleDistance, ANIMAL_KINDS } from "../web/src/game/wildlife.js";
 import { Save, KEY, normalizeSave } from "../web/src/game/save.js";
 
@@ -49,6 +50,35 @@ test("lookouts climb from camps to high ground", () => {
     assert.ok(Math.hypot(end[0] - l.summit.x, end[1] - l.summit.z) < 1);
   }
   assert.equal(new Set(L.map((l) => l.name)).size, L.length);
+});
+
+// Polish 0.3.1: the forest is grown before the trails, so trunks stood on
+// the footpaths. The paths now bend round them.
+test("trails bend round tree trunks and keep their ends", () => {
+  const { trees } = forestMeshes(generateWorld(1, "tiny"), 1, 2);
+  const idx = featureIndex(trees, 12);
+  const touches = (P) => {
+    let n = 0;
+    for (let i = 1; i < P.length; i++) for (const t of trees) {
+      const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      const u = Math.max(0, Math.min(1, ((t.x - ax) * dx + (t.z - az) * dz) / L2));
+      if (Math.hypot(ax + dx * u - t.x, az + dz * u - t.z) < t.r + 0.75) n++;   // the strip is 1.5 m wide
+    }
+    return n;
+  };
+  let before = 0, after = 0;
+  for (const r of [...portageRoutes(world, rapids), ...lookoutRoutes(world, places.camps)]) {
+    const P = steerAroundTrees(r.path, idx, (x, z) => dry(world, x, z));
+    before += touches(r.path); after += touches(P);
+    assert.deepEqual(P[0], r.path[0]); assert.deepEqual(P.at(-1), r.path.at(-1));
+    assert.ok(pathLength(P) < r.length * 1.3, `${r.id}: a bend, not a new route`);
+  }
+  assert.ok(before > 0, "the tiny world has trunks on its trails to steer round");
+  assert.equal(after, 0);
+  // A lone tree on a straight path: the path goes round it, clear of the trunk.
+  const one = featureIndex([{ x: 10, z: 0.2, r: 0.5 }], 12);
+  const P = steerAroundTrees([[0, 0], [20, 0]], one, () => true);
+  assert.ok(P.length > 2 && distToPath(P, 10, 0.2) >= 0.5 + TRAIL_CLEAR - 0.01);
 });
 
 test("wildlife is placed by habitat, deterministically", () => {
