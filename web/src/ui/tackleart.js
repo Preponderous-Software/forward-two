@@ -8,9 +8,9 @@ const hex = (c) => "#" + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 2
 // on the handle and a line hanging from the tip. art: { blank, wrap, handle, bend }.
 function rod(a) {
   const tipX = 58 - (a.bend || 0) * 4, tipY = 8 + (a.bend || 0) * 6;
-  return `<path d="M8 46Q${30 + (a.bend || 0) * 6} ${30 - (a.bend || 0) * 2} ${tipX} ${tipY}" stroke="${a.blank}" stroke-width="${a.thick || 2.4}" fill="none" stroke-linecap="round"/>` +
+  return `<path d="M8 46Q${30 + (a.bend || 0) * 6} ${30 - (a.bend || 0) * 2} ${tipX} ${tipY}" stroke="${a.blank}" stroke-width="${(a.thick || 2.4) * 1.4}" fill="none" stroke-linecap="round"/>` +
     `<path d="M8 46l10-8" stroke="${a.handle}" stroke-width="5" stroke-linecap="round"/>` +
-    [0.35, 0.55, 0.75].map((u) => { const x = 8 + (tipX - 8) * u, y = 46 + (tipY - 46) * u - Math.sin(u * Math.PI) * 4; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="${a.wrap}"/>`; }).join("") +
+    [0.35, 0.55, 0.75].map((u) => { const x = 8 + (tipX - 8) * u, y = 46 + (tipY - 46) * u - Math.sin(u * Math.PI) * 4; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="${a.wrap}"/>`; }).join("") +
     `<circle cx="16" cy="44" r="4.2" fill="#c9ccd0" stroke="#0008" stroke-width="1"/><circle cx="16" cy="44" r="1.4" fill="#555"/>` +
     `<path d="M${tipX} ${tipY}V36" stroke="#e8eef0" stroke-width=".9" opacity=".8"/><circle cx="${tipX}" cy="37" r="2.2" fill="#ff5a4a"/><path d="M${tipX - 2.2} 37h4.4" stroke="#fff" stroke-width="1"/>`;
 }
@@ -37,7 +37,7 @@ export const creelSvg = (size = 56) => `<svg class="tackleart" viewBox="0 0 64 5
 // A small boat side-on in a paint's colours: hull below, trim stripe at the sheer.
 export function paintSvg(p, size = 64) {
   const hull = hex(p.hull), trim = hex(p.trim || p.hull.map((v) => v * 0.7));
-  return `<svg class="tackleart" viewBox="0 0 64 44" style="width:${size}px;height:${Math.round(size * 0.69)}px"><path d="M4 30c6 2 12 3 28 3s22-1 28-3" stroke="#8be0ff" stroke-width="1.5" fill="none" opacity=".6"/><path d="M6 16h52l-6 14H12z" fill="${hull}" stroke="#0007" stroke-width="1.2"/><path d="M6 16h52l-1.6 4H7.6z" fill="${trim}"/><path d="M8 24h48" stroke="${trim}" stroke-width="2" opacity=".9"/><path d="M58 16l3-4" stroke="${trim}" stroke-width="2"/></svg>`;
+  return `<svg class="tackleart" viewBox="0 0 64 44" style="width:${size}px;height:${Math.round(size * 0.69)}px"><path d="M2 36c8 3 16 4 30 4s22-1 30-4" stroke="#8be0ff" stroke-width="1.6" fill="none" opacity=".6"/><path d="M4 10h56l-8 26H14C9 30 6 20 4 10z" fill="${hull}" stroke="#0008" stroke-width="1.2"/><path d="M4 10h56l-1.5 5H5.2z" fill="${trim}"/><path d="M8 24h46" stroke="${trim}" stroke-width="3"/><path d="M60 10l2-5" stroke="${trim}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 }
 
 // The tackle feats' badge art (badges.js ART format: stroked, in a 64 box).
