@@ -180,6 +180,7 @@ export class Game {
   playerStroke(kind) {
     const now = this.time;
     if (this.paused || this.walker?.active) return;
+    if (this.ashore?.cast?.boat) return;   // fishing over the side: the stroke keys reel (game/ashore.js)
     if (this.river?.stroke(kind)) return;
     const verdict = this.caller.judge(kind, now);
     let power = 1;

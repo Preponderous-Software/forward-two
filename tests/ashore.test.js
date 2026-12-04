@@ -2,12 +2,13 @@
 // cooking, the cook's wish, and saves (0.2.1 saves without camp life load).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SPECIES, SPECIES_BY_ID, WATERS, RECIPES, FIGHT, dayPart, catchable, pickSpecies, weightFor, newCast, stepCast, strike, isOver, canCook, useForage, cookWants } from "../web/src/game/fishing.js";
+import { SPECIES, SPECIES_BY_ID, WATERS, RECIPES, FIGHT, dayPart, catchable, pickSpecies, weightFor, newCast, stepCast, strike, isOver, canCook, useForage, cookWants, fishPrice, marketWants } from "../web/src/game/fishing.js";
 import { Ashore, cleanAshore, campWater, CREEL } from "../web/src/game/ashore.js";
 import { fishSvg, dishSvg, FEAT_ART } from "../web/src/ui/fishart.js";
 import { FEATS } from "../web/src/game/journal.js";
 import { Save, KEY, normalizeSave } from "../web/src/game/save.js";
 import { mulberry32 } from "../web/src/world/rng.js";
+import { generateWorld } from "../web/src/world/terrain.js";
 
 test("every water has fish by day, at dusk and at night", () => {
   for (const w of Object.keys(WATERS)) for (const h of [3, 6, 12, 20]) {
@@ -184,4 +185,95 @@ test("perks: hearty softens knocks; a meal wears off only on the water", () => {
   g.walker = { active: true }; A.tickMeal(5); assert.equal(A.meal.left, 2);
   g.walker.active = false; A.tickMeal(1); assert.ok(g.boat.stability > 0.5);
   A.tickMeal(2); assert.equal(A.meal, null);
+});
+
+// ---- 0.4.0: the fishmonger at Saltmouth and fishing from the boat ----
+
+test("fish prices: rarer and heavier fetch more, the boot a coin, wanted fish double", () => {
+  const S = SPECIES_BY_ID;
+  assert.ok(fishPrice(S["golden-trout"], 1) > fishPrice(S["brown-trout"], 1), "rarer");
+  assert.ok(fishPrice(S.pike, 5) > fishPrice(S.pike, 2), "heavier");
+  assert.equal(fishPrice(S.boot, 0.8), 1);
+  assert.ok(Math.abs(fishPrice(S.perch, 0.5, true) - 2 * fishPrice(S.perch, 0.5)) <= 1, "about double");
+  assert.ok(fishPrice(S.dace, 0.05) >= 2);
+  const top = fishPrice(S["old-pike"], 14);
+  assert.ok(top > 60 && top < 200, `Ironjaw is a prize, not a fortune (${top})`);
+});
+
+test("the market's wanted fish is fixed for a day, a real catchable fish, and changes", () => {
+  assert.equal(marketWants(4), marketWants(4));
+  const seen = new Set();
+  for (let d = 0; d < 30; d++) { const sp = SPECIES_BY_ID[marketWants(d)]; assert.ok(sp && !sp.junk && sp.odds >= 1); seen.add(sp.id); }
+  assert.ok(seen.size >= 5);
+});
+
+test("0.4.0 feats exist with badge art", () => {
+  for (const id of ["fishmonger", "boat-catch"]) { const f = FEATS.find((x) => x.id === id); assert.ok(f && FEAT_ART[f.icon], id); }
+});
+
+test("selling: pay goes to the journal, the creel empties, sold and takings are saved", () => {
+  const g = fakeGame(), A = g.ashore, paid = [], feats = [];
+  g.journal = { ...g.journal, earn(n) { paid.push(n); }, feat(id) { feats.push(id); } };
+  g.dayCount = 2;
+  A.creel = [{ id: "perch", kg: 0.4 }, { id: marketWants(2), kg: 1 }, { id: "boot", kg: 0.8 }];
+  const want = A.price(A.creel[1]);
+  assert.equal(A.sell(1), want);
+  assert.deepEqual(A.creel.map((f) => f.id), ["perch", "boot"]);
+  const rest = A.sell("all");
+  assert.equal(rest, fishPrice(SPECIES_BY_ID.perch, 0.4) + 1);
+  assert.equal(A.creel.length, 0);
+  assert.equal(A.sell("all"), 0, "nothing left to sell");
+  assert.deepEqual(paid, [want, rest]);
+  assert.equal(A.data().sold, 3); assert.equal(A.data().takings, want + rest);
+  A.sold = 9; A.creel = [{ id: "perch", kg: 0.3 }]; A.sell(0);
+  assert.ok(feats.includes("fishmonger"));
+});
+
+test("sold and takings are optional: a 0.3.0 camp-life save loads with 0, bad values are repaired", () => {
+  const old = cleanAshore({ log: {}, creel: [{ id: "perch", kg: 0.4 }], cooked: 2 });
+  assert.equal(old.sold, 0); assert.equal(old.takings, 0); assert.equal(old.creel.length, 1); assert.equal(old.cooked, 2);
+  assert.deepEqual([cleanAshore({ sold: "lots", takings: -4 }).sold, cleanAshore({ sold: "lots", takings: -4 }).takings], [0, 0]);
+  assert.deepEqual([cleanAshore({ sold: 7.6, takings: 120 }).sold, cleanAshore({ sold: 7.6, takings: 120 }).takings], [7, 120]);
+  // Round trip through the save.
+  const st = new MemStorage({ [KEY]: SAVE_021 });
+  const g = fakeGame(), s = new Save(g, st);
+  s.apply(s.load());
+  g.ashore.sold = 4; g.ashore.takings = 60;
+  s.write();
+  const g2 = fakeGame(), s2 = new Save(g2, st);
+  s2.apply(s2.load());
+  assert.equal(g2.ashore.sold, 4); assert.equal(g2.ashore.takings, 60);
+});
+
+test("fishing from the boat: still on calm water you can cast; the boat anchors, strokes reel, and it lets go after", () => {
+  const W = generateWorld(1, "tiny");
+  const g = fakeGame();
+  g.world = W; g.kit = { cam: {} };
+  const prompts = [];
+  g.hud = { ...g.hud, prompt(h) { prompts.push(h); }, anyOpen: () => false, flash() {} };
+  const feats = []; g.journal = { ...g.journal, earn() {}, feat(id) { feats.push(id); } };
+  const A = g.ashore;
+  // In the middle of Mirror Lake, drifting slowly.
+  Object.assign(g.boat, { x: W.lake.cx, z: W.lake.cz, y: W.lake.level, vx: 0.2, vz: 0, heading: 0, current: { cls: 0 } });
+  A.tick(0.5); assert.equal(A.boatAt, null, "not until the boat has been still a moment");
+  A.tick(1); assert.ok(A.boatAt, "then a spot over the side");
+  assert.ok(prompts.at(-1) && /Cast a line/.test(prompts.at(-1)));
+  A.rnd = mulberry32(6);   // seeded before the cast, which picks the fish (a perch) and its fight
+  assert.ok(A.interactBoat());
+  assert.ok(A.cast?.boat && g.boat.moored, "anchored while fishing");
+  assert.equal(A.cast.water, "lake");
+  // Land it: wait for the bite, strike, reel in the zone.
+  const c = A.cast; c.fly = 1; c.nibbles = 0; c.biteAt = 0.1;
+  stepCast(c, 0.2); assert.equal(c.state, "bite");
+  assert.ok(A.interactBoat()); assert.equal(c.state, "fight");
+  for (let k = 0; k < 4000 && !isOver(c); k++) stepCast(c, 0.02, c.tension < 0.55);
+  assert.equal(c.state, "landed");
+  A.finish(c);
+  if (!c.sp.junk) assert.ok(feats.includes("boat-catch"));
+  A.endCast();
+  assert.equal(g.boat.moored, false, "the anchor comes up");
+  // Rough water or speed: no prompt.
+  A.still = 0; A.boatAt = null;
+  g.boat.current = { cls: 3 }; A.tick(2); assert.equal(A.boatAt, null);
+  g.boat.current = { cls: 0 }; g.boat.vx = 3; A.tick(2); assert.equal(A.boatAt, null);
 });

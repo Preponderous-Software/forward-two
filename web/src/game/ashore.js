@@ -11,7 +11,7 @@ import { POINT_SOFT } from "../render/bridge.js";
 import { heightAt, waterAt } from "../world/terrain.js";
 import { clamp, lerp } from "../world/noise.js";
 import { mulberry32 } from "../world/rng.js";
-import { SPECIES, SPECIES_BY_ID, WATERS, FORAGE, PERKS, RECIPES, FIGHT, newCast, stepCast, strike, isOver, canCook, useForage, cookWants } from "./fishing.js";
+import { SPECIES, SPECIES_BY_ID, WATERS, FORAGE, PERKS, RECIPES, FIGHT, newCast, stepCast, strike, isOver, canCook, useForage, cookWants, fishPrice, marketWants } from "./fishing.js";
 import { fishSvg, dishSvg, forageSvg, FEAT_ART } from "../ui/fishart.js";
 import { ART } from "../ui/badges.js";
 import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
@@ -31,7 +31,7 @@ export function campWater(c) { return c.river === "lake" ? "lake" : c.id === "to
 // Repairs saved camp-life data: unknown species and recipes are dropped,
 // counts clamped. Never throws. Returns a clean object.
 export function cleanAshore(d) {
-  const out = { log: {}, creel: [], pantry: {}, meal: null, cooked: 0, waters: [], served: {} };
+  const out = { log: {}, creel: [], pantry: {}, meal: null, cooked: 0, waters: [], served: {}, sold: 0, takings: 0 };
   if (!isObj(d)) return out;
   if (isObj(d.log)) for (const [id, v] of Object.entries(d.log)) {
     if (!SPECIES_BY_ID[id] || !isObj(v)) continue;
@@ -42,6 +42,9 @@ export function cleanAshore(d) {
   if (isObj(d.meal) && RECIPES.some((r) => r.id === d.meal.id) && fin(d.meal.left) && d.meal.left > 0) out.meal = { id: d.meal.id, left: Math.min(d.meal.left, 3600) };
   if (fin(d.cooked) && d.cooked > 0) out.cooked = Math.floor(d.cooked);
   if (Array.isArray(d.waters)) out.waters = [...new Set(d.waters.filter((w) => WATERS[w]))];
+  // 0.4.0: fish sold at Saltmouth, and what they fetched (optional; 0 when missing).
+  if (fin(d.sold) && d.sold > 0) out.sold = Math.floor(d.sold);
+  if (fin(d.takings) && d.takings > 0) out.takings = Math.floor(d.takings);
   if (isObj(d.served)) for (const [k, v] of Object.entries(d.served)) if (fin(v)) out.served[k] = v;
   return out;
 }
@@ -59,7 +62,7 @@ export class Ashore {
   // --- save -------------------------------------------------------------
   restore(d) { Object.assign(this, cleanAshore(d)); }
   data() {
-    return { log: this.log, creel: this.creel, pantry: this.pantry, meal: this.meal ? { id: this.meal.id, left: Math.round(this.meal.left) } : null, cooked: this.cooked, waters: this.waters, served: this.served };
+    return { log: this.log, creel: this.creel, pantry: this.pantry, meal: this.meal ? { id: this.meal.id, left: Math.round(this.meal.left) } : null, cooked: this.cooked, waters: this.waters, served: this.served, sold: this.sold, takings: this.takings };
   }
 
   // --- perks ------------------------------------------------------------
@@ -69,7 +72,7 @@ export class Ashore {
 
   tickMeal(dt) {
     const g = this.game, b = g.boat;
-    if (!this.meal || g.walker?.active || !b) return;
+    if (!this.meal || g.walker?.active || !b || b.moored) return;   // wears off only while you paddle
     this.meal.left -= dt;
     if (this.meal.left <= 0) { this.meal = null; g.hud.toast("Your supper has worn off. Time for another fire.", 3.5); return; }
     const calm = !b.swimming && (b.current?.cls ?? 0) <= 1;
@@ -173,22 +176,29 @@ export class Ashore {
   // --- fishing ----------------------------------------------------------
   get busy() { return !!this.cast; }
 
-  startCast(spot) {
-    track("first-use", { feature: "fishing" });
-    const g = this.game, w = g.walker, water = this.waterAt(spot.x, spot.z);
+  startCast(spot, fromBoat = false) {
+    track("first-use", { feature: fromBoat ? "boat-fishing" : "fishing" });
+    const g = this.game, w = fromBoat ? g.boat : g.walker, water = this.waterAt(spot.x, spot.z);
     if (water.cls >= 3) { g.hud.toast("Too rough to fish here. Find a pool, an eddy or the lake.", 3); return; }
     const hour = (g.clock || 0) * 24;
     this.cast = newCast(this.rnd, { water: water.kind, hour, bonus: water.cls === 0 ? 0.3 : 0 });
-    Object.assign(this.cast, { bx: spot.x, bz: spot.z, by: spot.y, fly: 0, wiggle: 0 });
-    w.heading = Math.atan2(spot.z - w.z, spot.x - w.x);
+    Object.assign(this.cast, { bx: spot.x, bz: spot.z, by: spot.y, fly: 0, wiggle: 0, boat: fromBoat });
+    const toward = Math.atan2(spot.z - w.z, spot.x - w.x);
+    if (fromBoat) {
+      // Drop the anchor stone: the boat holds still while you fish.
+      const b = g.boat; b.moored = true; b.vx = b.vz = 0; b.spin = 0;
+    } else w.heading = toward;
     const cam = g.kit.cam;
-    cam.yaw = Math.atan2(-Math.sin(w.heading), -Math.cos(w.heading)); cam.pitch = 0.34; cam.dist = 7.5;
+    cam.yaw = Math.atan2(-Math.sin(toward), -Math.cos(toward)); cam.pitch = 0.34; cam.dist = fromBoat ? 9 : 7.5;
     this.prevFwd = true;   // the press that cast is not a strike
     this.showHud(true);
     g.audio?.stroke?.("forward");
   }
 
-  endCast() { this.cast = null; this.touchReel = false; this.showHud(false); }
+  endCast() {
+    if (this.cast?.boat && !this.game.walker?.active) this.game.boat.moored = false;   // up anchor
+    this.cast = null; this.touchReel = false; this.showHud(false);
+  }
 
   tickCast(dt) {
     const g = this.game, c = this.cast, held = g.input?.held;
@@ -232,6 +242,7 @@ export class Ashore {
     if (!first) g.hud.toast(kept, 2.6);
     g.audio?.judgment?.("perfect");
     g.journal?.feat?.("first-catch");
+    if (c.boat && !sp.junk) g.journal?.feat?.("boat-catch");
     if (this.waters.length >= Object.keys(WATERS).length) g.journal?.feat?.("five-waters");
     if (sp.id === "old-pike") g.journal?.feat?.("ironjaw");
     g.save?.soon();
@@ -257,6 +268,49 @@ export class Ashore {
     return true;
   }
 
+  // --- fishing from the boat (0.4.0) ----------------------------------------
+  // Calm water, the boat nearly still, nothing else going on: you can cast
+  // over the side. Returns where the float lands, or null.
+  boatSpot() {
+    const g = this.game, b = g.boat, W = g.world;
+    if (!b || g.walker?.active || b.swimming || b.moored || b.capsized) return null;
+    if (g.races?.run || g.races?.lobby || g.river?.surf || g.river?.roll || g.caller?.rapid || g.places?.near || g.trails?.prompt) return null;
+    if ((b.current?.cls ?? 0) > 1 || Math.hypot(b.vx, b.vz) > 1.6) return null;
+    // Off the right side, then the left, then ahead: the first open water 6 m out.
+    for (const turn of [Math.PI / 2, -Math.PI / 2, 0]) {
+      const h = b.heading + turn, x = b.x + Math.cos(h) * 6, z = b.z + Math.sin(h) * 6, wl = waterAt(W, x, z);
+      if (Number.isNaN(wl) || wl - heightAt(W, x, z) < 0.5) continue;
+      if (this.waterAt(x, z).cls > 1) continue;
+      return { x, z, y: wl, d: 6 };
+    }
+    return null;
+  }
+
+  // On the water: the "cast a line" prompt once the boat has been still a moment.
+  promptBoat(dt) {
+    const g = this.game, spot = this.boatSpot();
+    this.still = spot ? (this.still || 0) + dt : 0;
+    this.boatAt = this.still > 1.2 ? spot : null;
+    if (!this.boatAt || g.hud.anyOpen()) return;
+    const touch = g.input?.touch;
+    g.hud.prompt(touch ? `<button class="btn" id="p-boatcast">Cast a line</button>` : `<kbd>E</kbd> Cast a line over the side`);
+    const pb = typeof document !== "undefined" && document.getElementById("p-boatcast");
+    if (pb && !pb.onclick) pb.onclick = () => this.interactBoat();
+  }
+
+  // E on the water (hud.js asks after the camps and races). True when used.
+  interactBoat() {
+    if (this.game.walker?.active) return false;
+    if (this.cast?.boat) {
+      if (this.cast.state !== "fight" && !isOver(this.cast) && this.cast.fly >= 1) this.doStrike();
+      return true;
+    }
+    if (!this.boatAt) return false;
+    this.startCast(this.boatAt, true);
+    this.boatAt = null; this.still = 0;
+    return true;
+  }
+
   // E (or the prompt's button) on foot. Returns true when camp life used it.
   interact() {
     const g = this.game;
@@ -278,7 +332,15 @@ export class Ashore {
     const g = this.game, w = g.walker;
     this.tickMeal(dt);
     this.updateMealChip();
-    if (!w?.active) { if (this.cast) this.endCast(); return; }
+    if (!w?.active) {
+      if (this.cast && !this.cast.boat) this.endCast();
+      if (this.cast) {
+        // A rapid or a capsize ends it: the anchor comes up.
+        if (g.boat.swimming || g.boat.capsized) { this.endCast(); return; }
+        g.hud.prompt(null); this.tickCast(dt);
+      } else this.promptBoat(dt);
+      return;
+    }
     if (!this.greeted) {
       this.greeted = true;
       if (!Object.keys(this.log).length) setTimeout(() => g.hud.card(`${fishSvg(SPECIES_BY_ID["brown-trout"], true, 96)}<div class="kicker">Camp life</div><b>Fish, forage, cook</b><span>Walk to the water's edge and cast a line. Pick what grows round the camp, then cook at the fire for a perk on the river.</span>`), 1500);
@@ -306,11 +368,12 @@ export class Ashore {
     }
     // The rod, the line and the float.
     const c = this.cast;
-    if (!c || !w?.active) return;
-    const h = w.heading, hx = Math.cos(h), hz = Math.sin(h);
+    if (!c || (!w?.active && !c.boat)) return;
+    // From the bank: the walker's hand. From the boat: over the side, toward the float.
+    const at = c.boat ? g.boat : w, h = c.boat ? Math.atan2(c.bz - at.z, c.bx - at.x) : w.heading, hx = Math.cos(h), hz = Math.sin(h);
     const bend = c.state === "fight" ? 0.5 + c.tension * 0.6 : 0;
-    const hand = [w.x + hx * 0.35, w.y + 1.15, w.z + hz * 0.35];
-    const tip = [w.x + hx * (2.2 - bend * 0.5), w.y + 2.5 - bend * 0.9, w.z + hz * (2.2 - bend * 0.5)];
+    const hand = c.boat ? [at.x + hx * 0.6, at.y + 0.75, at.z + hz * 0.6] : [w.x + hx * 0.35, w.y + 1.15, w.z + hz * 0.35];
+    const tip = [at.x + hx * (2.2 - bend * 0.5), (c.boat ? at.y + 2.1 : at.y + 2.5) - bend * 0.9, at.z + hz * (2.2 - bend * 0.5)];
     R.wide.push(...hand, ...tip, 0.42, 0.28, 0.16, 1, 3, 0.05, 0);   // the rod
     const reach = c.state === "fight" || isOver(c) ? Math.max(0.12, c.dist) : 1;
     const sx = Math.sin(t * 9) * (c.surge > 0 ? 0.6 : 0.15) * (c.state === "fight" ? 1 : 0);
@@ -436,6 +499,30 @@ export class Ashore {
     return true;
   }
 
+  // --- the market at Saltmouth (0.4.0) ------------------------------------
+  wanted() { return marketWants(Math.floor(this.game.dayCount || 0)); }
+  price(f) { return fishPrice(SPECIES_BY_ID[f.id], f.kg, f.id === this.wanted()); }
+
+  // Sell the creel's fish at index i (or every fish, i = "all"). Returns the pay.
+  sell(i) {
+    const g = this.game, pick = i === "all" ? this.creel.map((_, k) => k) : [i];
+    let pay = 0, n = 0;
+    for (const k of pick.sort((a, b) => b - a)) {
+      const f = this.creel[k];
+      if (!f) continue;
+      pay += this.price(f); n++;
+      this.creel.splice(k, 1);
+    }
+    if (!n) return 0;
+    track("first-use", { feature: "market" });
+    this.sold += n; this.takings += pay;
+    g.journal?.earn?.(pay, n > 1 ? `${n} fish sold at Saltmouth` : "sold at Saltmouth");
+    g.audio?.play?.("unlock");
+    if (this.sold >= 10) g.journal?.feat?.("fishmonger");
+    g.save?.soon();
+    return pay;
+  }
+
   // The catch log for the journal.
   journalHtml() {
     const fish = SPECIES.filter((s) => !s.junk), have = fish.filter((s) => this.log[s.id]).length;
@@ -446,7 +533,7 @@ export class Ashore {
       const when = s.when === "any" ? "" : ` · ${s.when === "dusk" ? "at dusk and dawn" : s.when === "night" ? "after dark" : "by day"}`;
       return `<div class="tile ${L ? "" : "locked"}" tabindex="0" title="${esc(L ? s.text : `Lives in ${where}${when}`)}">${fishSvg(s, !!L, 88)}<b>${L ? esc(s.name) : "Unknown"}</b><span class="small">${L ? (s.junk ? `${L.n} found` : `${L.n} caught · best ${L.best.toFixed(2)} kg`) : esc(cap(`${where}${when}`))}</span></div>`;
     }).join("");
-    return `<h3>Catch log <span class="small">${have} of ${fish.length} fish · ${this.cooked} meals cooked</span></h3><div class="tiles">${tiles}</div>`;
+    return `<h3>Catch log <span class="small">${have} of ${fish.length} fish · ${this.cooked} meals cooked${this.sold ? ` · ${this.sold} sold for ${this.takings}` : ""}</span></h3><div class="tiles">${tiles}</div>`;
   }
 }
 
@@ -476,15 +563,26 @@ class FirePanel {
     }).join("");
     const meal = A.meal ? `<p class="small">You've eaten: <b>${esc(RECIPES.find((r) => r.id === A.meal.id)?.name || "")}</b>, ${Math.ceil(A.meal.left / 60)} min left. A new meal replaces it.</p>` : `<p class="small">A meal gives you a perk on the river. It wears off after a few minutes of paddling.</p>`;
     const wishHtml = w ? `<div class="ash-wish">${fishSvg(w.sp, true, 64)}<div><b>The cook wants a ${esc(w.sp.name)}</b><br><span class="small">${w.done ? "Served today. Come back tomorrow." : `${w.pay} pay. ${esc(w.sp.text)}`}</span></div>${w.done ? "" : (A.creel.some((f) => f.id === w.species) ? `<button class="btn" id="ash-give">Give</button>` : `<span class="small">Catch one first</span>`)}</div>` : "";
+    // Saltmouth has a market: sell what you carry (today's wanted fish fetches double).
+    let market = "";
+    if (c.id === "town") {
+      const want = SPECIES_BY_ID[A.wanted()];
+      const rows = A.creel.map((f, i) => { const s = SPECIES_BY_ID[f.id], p = A.price(f); return `<div class="ash-mini">${fishSvg(s, true, 54)}<span>${esc(s.name)}<i>${f.kg.toFixed(2)} kg${f.id === want.id ? " · wanted" : ""}</i></span><button class="btn ghost" data-sell="${i}">Sell · ${p}</button></div>`; }).join("");
+      const total = A.creel.reduce((a, f) => a + A.price(f), 0);
+      market = `<h3>The fishmonger <span class="small">creel ${A.creel.length}/${CREEL}</span></h3><div class="ash-wish">${fishSvg(want, true, 64)}<div><b>Wanted today: ${esc(want.name)}</b><br><span class="small">Fetches double. The rest sell at the going rate.</span></div></div>
+        ${A.creel.length ? `<div class="ash-creel ash-market">${rows}</div><div class="row"><button class="btn" id="ash-sellall">Sell the lot · ${total}</button></div>` : `<p class="small">Nothing to sell. Bring fish from any water.</p>`}`;
+    }
     this.el.innerHTML = `<div class="card"><button class="btn ghost close" data-x>Done</button><h2>By the fire · ${esc(c.name)}</h2>
       ${meal}
-      <h3>Creel <span class="small">${A.creel.length}/${CREEL}</span></h3><div class="ash-creel">${creel}</div>
+      ${market || `<h3>Creel <span class="small">${A.creel.length}/${CREEL}</span></h3><div class="ash-creel">${creel}</div>`}
       <div class="ash-pantry">${pantry}</div>
       <h3>Cook</h3><div class="tiles">${recipes}</div>
       ${wishHtml}
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="ash-rest">Rest until ${g.night > 0.5 ? "morning" : "evening"}</button><button class="btn ghost" id="ash-camp">Camp menu</button></div></div>`;
     this.el.querySelector("[data-x]").onclick = () => this.close();
     this.el.querySelectorAll("[data-cook]").forEach((b) => (b.onclick = () => { A.cook(RECIPES.find((r) => r.id === b.dataset.cook)); this.render(); }));
+    this.el.querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => { A.sell(+b.dataset.sell); this.render(); }));
+    const all = this.el.querySelector("#ash-sellall"); if (all) all.onclick = () => { A.sell("all"); this.render(); };
     const give = this.el.querySelector("#ash-give"); if (give) give.onclick = () => { A.give(c); this.render(); };
     this.el.querySelector("#ash-rest").onclick = () => { g.restAt(c); this.render(); };
     this.el.querySelector("#ash-camp").onclick = () => { this.close(); g.hud.panels.camp?.openAt(c, "camp"); };
@@ -522,6 +620,9 @@ const CSS = `
 .ash-meal i { display: block; font-style: normal; font-weight: 400; opacity: .7; }
 .ash-meal span { text-align: left; line-height: 1.2; }
 .ash-creel { display: flex; flex-wrap: wrap; gap: 8px; }
+.ash-market { margin-top: 8px; }
+.ash-market .ash-mini { flex-direction: column; align-items: flex-start; }
+.ash-market .ash-mini .btn { padding: 4px 10px; min-height: 36px; }
 .ash-mini { display: flex; align-items: center; gap: 4px; background: #0003; border-radius: 10px; padding: 2px 10px 2px 4px; font-size: 13px; }
 .ash-mini i { display: block; font-style: normal; opacity: .7; font-size: 12px; }
 .ash-pantry { display: flex; gap: 8px; margin: 10px 0 2px; flex-wrap: wrap; }

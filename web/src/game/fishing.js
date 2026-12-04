@@ -181,3 +181,22 @@ export function cookWants(campIndex, day, water) {
   const sp = pool[h % pool.length];
   return { species: sp.id, pay: 18 + Math.round(12 / Math.max(0.5, sp.odds) + sp.pull * 10) };
 }
+
+// ---- the fishmonger at Saltmouth (0.4.0) ----
+// What a fish fetches: rarer species are worth more, and bigger ones more
+// again (by the square root of the weight, so a monster pike is a prize, not
+// a fortune). The old boot fetches a coin out of pity. `wanted` doubles it.
+export function fishPrice(sp, kg, wanted = false) {
+  if (!sp) return 0;
+  if (sp.junk) return 1;
+  const base = 3 + 12 / Math.sqrt(Math.max(0.3, sp.odds));
+  return Math.max(2, Math.round(base * (1 + Math.sqrt(Math.max(0, kg))) * (wanted ? 2 : 1)));
+}
+
+// The fish the market is short of today (any water, not junk, not legendary):
+// it fetches double. Changes each day; the same for every player.
+export function marketWants(day) {
+  const pool = SPECIES.filter((s) => !s.junk && s.odds >= 1);
+  const h = ((day + 3) * 2246822519 + 3266489917) >>> 0;
+  return pool[h % pool.length].id;
+}

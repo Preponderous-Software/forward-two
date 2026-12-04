@@ -69,4 +69,6 @@ export const FEAT_ART = {
   pot: '<path d="M16 28h32v4c0 10-6 14-16 14S16 42 16 32z" stroke="#bbb"/><path d="M26 20c-2-4 2-6 0-10M36 20c-2-4 2-6 0-10" stroke="#ff9a3c"/><path d="M14 50h36" stroke="#ff7a2f"/>',
   fishes: '<path d="M12 24c5-6 13-6 18 0-5 6-13 6-18 0zM30 24l5-4v8zM24 40c5-6 13-6 18 0-5 6-13 6-18 0zM42 40l5-4v8z" stroke="#8be0ff"/>',
   ironjaw: '<path d="M10 32c8-10 30-12 40 0-10 10-32 10-40 0z" stroke="#9c6"/><path d="M50 32l6-6v12z" stroke="#9c6"/><path d="M24 26l4 6M28 25l4 6" stroke="#ffd166"/>',
+  scales: '<path d="M32 12v34M18 46h28M14 20h36" stroke="#ddd"/><path d="M14 20l-6 14h12zM50 20l-6 14h12z" stroke="#ffd166"/><path d="M6 34c2 4 10 4 12 0M44 34c2 4 10 4 12 0" stroke="#8be0ff"/>',
+  boatrod: '<path d="M10 42h40l-6 8H16z" stroke="#ff7a2f"/><path d="M28 42L48 14" stroke="#c49a6c"/><path d="M48 14c3 8 3 16 0 22" stroke="#ddd" stroke-width="1.5"/><circle cx="48" cy="38" r="2.5" stroke="#f66"/>',
 };
