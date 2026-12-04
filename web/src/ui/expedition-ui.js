@@ -103,7 +103,7 @@ class WildFire extends Card {
       ${run ? `<div class="exp-meters">${icon("bowl", 22, "Food")}${bar(run.food, "food")}${icon("paddle", 22, "Stamina")}${bar(run.stamina, "stam")}</div>` : ""}
       ${run ? `<h3>Eat from the pack</h3><div class="exp-pack">${pack}</div>` : ""}
       <h3>Cook</h3><div class="tiles exp-recipes">${recipes}</div>
-      <div class="row" style="margin-top:12px"><button class="btn" data-exp="rest" autofocus>Rest until ${g.night > 0.5 ? "morning" : "evening"}</button><button class="btn ghost" data-exp="douse">Put it out</button></div></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn" data-exp="rest" autofocus>Rest until ${g.restUntil?.() ?? (g.night > 0.5 ? "morning" : "evening")}</button><button class="btn ghost" data-exp="douse">Put it out</button></div></div>`;
   }
 }
 
@@ -133,8 +133,11 @@ export class ExpeditionUi {
     if (!document.getElementById("exp-css")) { const st = document.createElement("style"); st.id = "exp-css"; st.textContent = CSS; document.head.appendChild(st); }
     this.brief = new Briefing(this); this.fireCard = new WildFire(this); this.book = new Logbook(this);
     g.hud?.register?.("expedition", this.brief); g.hud?.register?.("expfire", this.fireCard); g.hud?.register?.("logbook", this.book);
-    root.insertAdjacentHTML("beforeend", `<button class="exp-chip" id="exp-chip" aria-label="Expedition: open the journal"></button>`);
+    // Under the meters: the chip (day, food, stamina, pack) and the NEXT line for the stage.
+    root.insertAdjacentHTML("beforeend", `<div class="exp-hud" id="exp-hud"><button class="exp-chip" id="exp-chip" aria-label="Expedition: open the journal"></button><div class="exp-line" id="exp-line" aria-live="polite"></div></div>`);
+    this.hud = document.getElementById("exp-hud");
     this.chip = document.getElementById("exp-chip");
+    this.line = document.getElementById("exp-line");
     this.chip.onclick = () => g.hud.action("journal");
     // One listener for every expedition button, wherever it is (cards, journal).
     root.addEventListener("click", (e) => { const b = e.target.closest?.("[data-exp]"); if (b && !b.disabled) this.act(b.dataset.exp, b); });
@@ -142,7 +145,8 @@ export class ExpeditionUi {
 
   briefing() { this.brief.draft = this.brief.draft || []; this.brief.open(); }
   fire(camp) { this.fireCamp = camp; this.fireCard.open(); }
-  logbook(log) { this.book.log = log; setTimeout(() => this.book.open(), 1200); }
+  // After the feat cards that come with the finish have had their turn (hud.card queues them).
+  logbook(log) { this.book.log = log; const wait = Math.max(1200, (this.game.hud?.cardFree || 0) - performance.now() + 400); setTimeout(() => this.book.open(), Math.min(wait, 16000)); }
 
   act(a, el) {
     const X = this.exp, g = this.game, [verb, arg] = a.split(":");
@@ -197,14 +201,10 @@ export class ExpeditionUi {
   update() {
     const X = this.exp, r = X.run, g = this.game;
     const busy = g.caller?.rapid || g.races?.run;
-    if (!this.line) {
-      const after = document.getElementById("h-goal") || document.getElementById("h-sub");
-      if (after) { this.line = document.createElement("div"); this.line.className = "where-goal exp-line"; this.line.hidden = true; after.after(this.line); }
-    }
-    const text = r && !busy ? `▸ ${X.hudLine()}` : "";
-    if (this.line && text !== this.lineText) { this.lineText = text; this.line.textContent = text; this.line.hidden = !text; }
+    const text = r && !busy ? `▸ ${X.hudLine().replace(/^Day \d+ · /, "")}` : "";   // the chip shows the day
+    if (text !== this.lineText) { this.lineText = text; this.line.textContent = text; this.line.hidden = !text; }
     const on = !!r;
-    this.chip.classList.toggle("on", on);
+    this.hud.classList.toggle("on", on);
     document.body.classList.toggle("exp-on", on);
     if (!on) { this.chipKey = ""; return; }
     const c = condition(r), key = `${r.stages.length}|${Math.round(r.food * 20)}|${Math.round(r.stamina * 20)}|${r.pack.length}|${c.hungry}|${c.weary}`;
@@ -217,8 +217,11 @@ export class ExpeditionUi {
 }
 
 const CSS = `
-.exp-chip { position: absolute; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 128px); display: none; align-items: center; gap: 8px; background: var(--panel); border: 1px solid #ffd16655; color: var(--ink); border-radius: 999px; padding: 4px 12px; font: 600 12px var(--font); cursor: pointer; }
-.exp-chip.on { display: flex; }
+.exp-hud { position: absolute; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 150px); display: none; max-width: min(380px, calc(100vw - 32px)); }
+.exp-hud.on { display: grid; gap: 4px; justify-items: start; }
+.exp-line { color: #ffd166; font: 600 13px/1.3 var(--font); text-shadow: 0 1px 3px #000c; }
+.exp-line[hidden] { display: none; }
+.exp-chip { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid #ffd16655; color: var(--ink); border-radius: 999px; padding: 4px 12px; font: 600 12px var(--font); cursor: pointer; }
 .exp-chip.warn { border-color: #ff7a5a; }
 .exp-chip b { font-size: 13px; color: #ffd166; }
 .exp-g { display: inline-flex; align-items: center; gap: 3px; }
@@ -228,14 +231,13 @@ const CSS = `
 .exp-bar.stam i { background: #7fd8ff; }
 .exp-bar.low i { background: #ff9a3c; }
 .exp-bar.out { border-color: #ff6a5a; }
-body.exp-on .ash-meal { top: 172px; }
-.exp-line { color: #ffd166 !important; }
+body.exp-on .ash-meal { top: calc(max(12px, env(safe-area-inset-top)) + 222px); }
 .exp-card { width: min(760px, 100%); position: relative; }
 .exp-card .close { float: right; }
 .exp-card .kicker { color: #ffd166; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; display: flex; align-items: center; gap: 6px; }
 .exp-stripwrap { margin: 8px 0; background: #ffffff08; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
 .exp-strip { display: block; width: 100%; height: auto; }
-.exp-strip text { fill: #e8eef0; font: 600 13px var(--font); }
+.exp-strip text { fill: #e8eef0; stroke: none; font: 600 13px var(--font); }
 .exp-strip text.end { fill: #9fb3b8; font-size: 12px; }
 .exp-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 10px 0; }
 .exp-rule { display: flex; gap: 10px; align-items: flex-start; background: #ffffff0a; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
@@ -264,6 +266,7 @@ body.exp-on .ash-meal { top: 172px; }
 .exp-day-c { display: flex; gap: 4px; align-items: center; color: var(--ink-dim); }
 .exp-loghead { display: flex; gap: 14px; align-items: center; }
 .exp-loghead h2 { margin: 2px 0 4px; }
+.exp-loghead .medal-art { width: 84px; height: 84px; flex: none; }
 .exp-recipes { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 @media (max-width: 560px) {
   .exp-card { padding: 14px; }

@@ -307,3 +307,14 @@ test("drawn art: feats have badges, tiles and the route strip render", () => {
   assert.match(packSlot({ k: "fish", id: "perch" }), /Smoked fish/);
   assert.match(icon("wind", 20, "Sea wind"), /aria-label="Sea wind"/);
 });
+
+test("resting from 19:00 goes to the next morning, even under a summer sun (so a night's camp is always possible)", async () => {
+  const { Game } = await import("../web/src/game/game.js");
+  const at = (h, night) => Game.prototype.restUntil.call({ clock: h / 24, night });
+  assert.equal(at(14, 0), "evening");
+  assert.equal(at(19.5, 0), "morning");
+  assert.equal(at(2, 1), "morning");
+  const g = { clock: 19.5 / 24, night: 0, dayCount: 1, boat: { hull: 0.5, stability: 0.5 }, hud: { toast() {} }, save: { write() {} }, restUntil: Game.prototype.restUntil };
+  Game.prototype.restAt.call(g, { name: "Tarn Hut" });
+  assert.equal(g.clock, 7 / 24); assert.equal(g.dayCount, 2);
+});

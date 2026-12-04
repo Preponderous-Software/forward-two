@@ -20,7 +20,7 @@ import {
   finishLog, betterThan, routeStops, nextLine, packItem, RATIONS, PACK_MAX, MIN_RANK, START_CAMP, SEA_F, AUTO_EAT, EVENING_REST, ROUGH_NIGHT,
 } from "./expedition-rules.js";
 
-const NOTICE_REACH = 2.6, FIRE_REACH = 2.8, BOAT_REACH = 5.5;
+const NOTICE_REACH = 2.6, FIRE_REACH = 2.8, BOAT_REACH = 3.2;   // a landing puts you 3 m or more from the boat, so "Light a fire" comes first
 
 export class Expedition {
   constructor(game) {
@@ -210,7 +210,7 @@ export class Expedition {
     if ((b.current?.cls ?? 0) > 1 || Math.hypot(b.vx, b.vz) > 1.2) return null;
     for (const turn of [Math.PI / 2, -Math.PI / 2, 0]) {
       const h = b.heading + turn;
-      for (let d = 3; d <= 10; d += 1) {
+      for (let d = 3.6; d <= 10.6; d += 1) {
         const x = b.x + Math.cos(h) * d, z = b.z + Math.sin(h) * d;
         if (!Number.isNaN(waterAt(W, x, z))) continue;            // still water (or shallows): look further
         if (!w.standable(x, z) || w.blocked(x, z) || heightAt(W, x, z) - b.y > 3) break;   // a cliff or a tree

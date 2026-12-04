@@ -578,7 +578,7 @@ class FirePanel {
       <div class="ash-pantry">${pantry}</div>
       <h3>Cook</h3><div class="tiles">${recipes}</div>
       ${wishHtml}
-      <div class="row" style="margin-top:12px"><button class="btn ghost" id="ash-rest">Rest until ${g.night > 0.5 ? "morning" : "evening"}</button><button class="btn ghost" id="ash-camp">Camp menu</button></div></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="ash-rest">Rest until ${g.restUntil?.() ?? (g.night > 0.5 ? "morning" : "evening")}</button><button class="btn ghost" id="ash-camp">Camp menu</button></div></div>`;
     this.el.querySelector("[data-x]").onclick = () => this.close();
     this.el.querySelectorAll("[data-cook]").forEach((b) => (b.onclick = () => { A.cook(RECIPES.find((r) => r.id === b.dataset.cook)); this.render(); }));
     this.el.querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => { A.sell(+b.dataset.sell); this.render(); }));

@@ -199,9 +199,13 @@ export class Game {
     if (f?.kind === "rock" && HIT.has(verdict.judgment)) dodge(this.boat, f, verdict.call.call);
   }
 
+  // What a rest skips to: the evening, or (after dark, or from 19:00 on, when a
+  // summer sun is still up but the evening has come) the next morning.
+  restUntil() { return this.night > 0.5 || this.clock >= 19 / 24 ? "morning" : "evening"; }
+
   restAt(camp) {
     const evening = 19.5 / 24, morning = 7 / 24;
-    const target = this.night > 0.5 ? morning : evening;
+    const target = this.restUntil() === "morning" ? morning : evening;   // 0.5.0: was night-only, so 19:30 rested "until evening" again
     if (target <= this.clock) this.dayCount = (this.dayCount || 0) + 1;
     this.clock = target;
     this.boat.hull = 1; this.boat.stability = 1;
