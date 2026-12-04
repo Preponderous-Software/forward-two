@@ -125,6 +125,7 @@ export class Game {
     this.input = new Input(this, this.canvas, this.uiRoot);
     this.walker = new Walker(this);
     try { const { Ashore } = await import("./ashore.js"); this.ashore = new Ashore(this); } catch (e) { console.warn("ashore", e); }   // camp life: fishing, forage, cooking
+    try { const { Tackle } = await import("./tackle.js"); this.tackle = new Tackle(this); } catch (e) { console.warn("tackle", e); }   // tackle: rods, lures, creel, boat paint (0.5.0)
     this.coach = new GameCoach(this, this.uiRoot);   // first five minutes + quiet-river hints
     try { const { Trails } = await import("./trails.js"); this.trails = new Trails(this); } catch (e) { console.warn("trails", e); }   // portages, lookouts, wildlife
     this.canvas.addEventListener("pointerdown", () => { this.camState.freeUntil = performance.now() + 4000; });
@@ -151,7 +152,7 @@ export class Game {
   makeBoatMeshes(kind) {
     const b = this.bridge;
     this.rig?.dispose();
-    const colour = this.colour || BOATS[kind].colour;
+    const colour = this.tackle?.paintColour?.() || this.colour || BOATS[kind].colour;   // tackle: a bought paint wins
     this.rig = new BoatRig(b, kind, colour);
   }
 

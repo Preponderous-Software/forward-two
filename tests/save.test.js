@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Save, KEY, saveKey, normalizeSave, parseSave } from "../web/src/game/save.js";
+import { Tackle } from "../web/src/game/tackle.js";   // 0.5.0 tackle tests at the end
 
 class MemStorage {
   constructor(init = {}) { this.m = new Map(Object.entries(init)); this.quota = Infinity; this.blocked = false; this.mangle = null; }
@@ -358,4 +359,50 @@ test("Start over is refused while a newer version's save is in the slot", () => 
   assert.equal(s.wipe(), false);
   assert.equal(st.getItem(KEY), newer);
   assert.equal(JSON.parse(st.getItem(`${KEY}.prev`)).boat, "raft");
+});
+
+// 0.5.0 tackle: the optional top-level `tackle` field (game/tackle.js).
+function tackleGame(opts) { const g = fakeGame(opts); g.tackle = new Tackle(g); return g; }
+
+test("tackle: a save from before 0.5.0 loads with the starting rod and worm, and writes back with every old field", () => {
+  const st = new MemStorage({ [KEY]: good({ fromLater: { keep: 1 } }) });
+  const g = tackleGame(), s = new Save(g, st);
+  s.apply(s.load());
+  assert.deepEqual(g.tackle.data(), { owned: [], rod: "hazel", lure: "worm", paint: null });
+  assert.ok(s.write());
+  const back = JSON.parse(st.getItem(KEY));
+  assert.equal(back.v, 1); assert.equal(back.seed, 1); assert.deepEqual(back.fromLater, { keep: 1 });
+  assert.deepEqual(back.tackle, { owned: [], rod: "hazel", lure: "worm", paint: null });
+});
+
+test("tackle: round trip of rods, lures, the creel and paint", () => {
+  const st = new MemStorage({ [KEY]: good() });
+  const g = tackleGame(), s = new Save(g, st);
+  s.apply(s.load());
+  Object.assign(g.tackle, { owned: ["stout", "deadbait", "wicker-creel", "moss"], rod: "stout", lure: "deadbait", paint: "moss" });
+  assert.ok(s.write());
+  const g2 = tackleGame(), s2 = new Save(g2, st);
+  s2.apply(s2.load());
+  assert.deepEqual(g2.tackle.data(), { owned: ["stout", "deadbait", "wicker-creel", "moss"], rod: "stout", lure: "deadbait", paint: "moss" });
+  assert.equal(g2.tackle.creelSize(6), 10);
+});
+
+test("tackle: a garbage field is dropped, not the save; bad contents are repaired; a newer build's tackle survives", () => {
+  const n = normalizeSave(JSON.parse(good({ tackle: "garbage" })));
+  assert.ok(n.ok && !("tackle" in n.data) && n.fixed.includes("tackle"));
+  assert.equal(n.data.journal.pay, 40);
+  for (const bad of [[1, 2], 7, "x"]) { const m = normalizeSave(JSON.parse(good({ tackle: bad }))); assert.ok(m.ok && !("tackle" in m.data)); }
+  const st = new MemStorage({ [KEY]: good({ tackle: { owned: ["stout", 4, null, "stout", "hazel", "carbon-rod"], rod: "greenheart", lure: { x: 1 }, paint: "midnight", lineWeight: 3 } }) });
+  const g = tackleGame(), s = new Save(g, st);
+  s.apply(s.load());
+  assert.deepEqual(g.tackle.owned, ["stout", "carbon-rod"]);
+  assert.equal(g.tackle.rod, "hazel"); assert.equal(g.tackle.lure, "worm"); assert.equal(g.tackle.paint, null);
+  assert.equal(g.tackle.owns("carbon-rod"), false, "an id this build doesn't know is kept but not used");
+  assert.ok(s.write());
+  const back = JSON.parse(st.getItem(KEY)).tackle;
+  assert.deepEqual(back.owned, ["stout", "carbon-rod"]); assert.equal(back.lineWeight, 3, "unknown keys are written back");
+  // A session without the tackle system (an older build) keeps the field as it was.
+  const g3 = fakeGame(), s3 = new Save(g3, st);
+  s3.apply(s3.load()); assert.ok(s3.write());
+  assert.deepEqual(JSON.parse(st.getItem(KEY)).tackle, back);
 });

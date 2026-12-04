@@ -48,12 +48,15 @@ export function catchable(water, hour) {
   return SPECIES.filter((s) => s.waters.includes(water) && (s.when === "any" || s.when === part || (s.when === "night" && part === "dusk" && s.odds >= 2)));
 }
 
-export function pickSpecies(water, hour, rnd = Math.random) {
+// lure (0.5.0, optional; game/tackle.js LURES): { odds: { speciesId: factor } }
+// scales each species' odds. Without one the odds are exactly as before.
+export function pickSpecies(water, hour, rnd = Math.random, lure = null) {
   const pool = catchable(water, hour);
   if (!pool.length) return SPECIES_BY_ID.boot;
-  const total = pool.reduce((a, s) => a + s.odds, 0);
+  const odds = (s) => s.odds * (lure?.odds?.[s.id] ?? 1);
+  const total = pool.reduce((a, s) => a + odds(s), 0);
   let r = rnd() * total;
-  for (const s of pool) { r -= s.odds; if (r < 0) return s; }
+  for (const s of pool) { r -= odds(s); if (r < 0) return s; }
   return pool[pool.length - 1];
 }
 
@@ -76,12 +79,31 @@ export const FIGHT = {
   slackAfter: 2.2,        // seconds of slack line before the fish throws the hook
 };
 
-export function newCast(rnd = Math.random, { water = "long", hour = 12, bonus = 0 } = {}) {
-  const sp = pickSpecies(water, hour, rnd);
+// rod and lure (0.5.0, optional; see game/tackle.js). rod: the fight's
+// tuning, kept on the cast as `c.rod` for stepCast: { zone: [lo, hi],
+// snapAfter, slackAfter, surge (scales how hard a surge lifts the tension),
+// reel (scales reeling speed), reelSmall (reel for fish under 1 kg) }; any
+// key left out keeps the FIGHT default. lure: { odds, duskBite } (duskBite
+// scales the wait for a bite at dusk and dawn). Without them a cast is
+// exactly what it was in 0.4.1: the same random numbers, the same fight.
+export function newCast(rnd = Math.random, { water = "long", hour = 12, bonus = 0, rod = null, lure = null } = {}) {
+  const sp = pickSpecies(water, hour, rnd, lure);
+  const dusk = lure?.duskBite && dayPart(hour) === "dusk" ? lure.duskBite : 1;
   return {
     state: "wait", t: 0, sp, kg: weightFor(sp, rnd), water,
-    biteAt: 2.2 + rnd() * 4.5 * (1 - bonus * 0.4), nibbles: rnd() < 0.6 ? 1 + Math.floor(rnd() * 2) : 0,
+    biteAt: (2.2 + rnd() * 4.5 * (1 - bonus * 0.4)) * dusk, nibbles: rnd() < 0.6 ? 1 + Math.floor(rnd() * 2) : 0,
     tension: 0.3, dist: 1, hot: 0, slack: 0, surge: 0, nextSurge: 1.2 + rnd() * 1.5, rnd,
+    ...(rod ? { rod } : {}),
+  };
+}
+
+// The tension band, snap and slack times, surge and reel scales for this
+// cast's rod (the FIGHT defaults when it has none).
+export function fightOf(c) {
+  const r = c?.rod || {};
+  return {
+    zone: r.zone || FIGHT.zone, snapAfter: r.snapAfter ?? FIGHT.snapAfter, slackAfter: r.slackAfter ?? FIGHT.slackAfter,
+    surge: r.surge ?? 1, reel: (c && c.kg < 1 ? r.reelSmall ?? r.reel : r.reel) ?? 1,
   };
 }
 
@@ -97,7 +119,7 @@ export function stepCast(c, dt, reeling = false) {
   } else if (c.state === "bite") {
     if (c.t >= c.biteEnd) c.state = "missed";
   } else if (c.state === "fight") {
-    const sp = c.sp, heavy = 0.6 + Math.min(1.2, c.kg / 4);
+    const sp = c.sp, heavy = 0.6 + Math.min(1.2, c.kg / 4), F = fightOf(c);
     // The fish surges now and then; harder fish more often.
     if (c.surge > 0) c.surge -= dt;
     else if ((c.nextSurge -= dt) <= 0) { c.surge = 0.5 + c.rnd() * 0.7 * (0.5 + sp.pull); c.nextSurge = 1.0 + c.rnd() * 2.2 * (1.2 - sp.pull * 0.6); }
@@ -107,16 +129,17 @@ export function stepCast(c, dt, reeling = false) {
     // 0.4.1 a pike's surge (pull 0.8) climbed +0.52/s with the reel let go and
     // snapped the line from anywhere in the green. `sp.surge` is a legend's
     // extra: Old Ironjaw comes in only if the line is kept in the lower green.
-    c.tension += dt * ((reeling ? 0.85 : -0.75) + (surging ? 0.45 + sp.pull * 0.45 + (sp.surge || 0) : 0.05));
+    // A rod (0.5.0) scales the surge by F.surge and the reel by F.reel (1 without one).
+    c.tension += dt * ((reeling ? 0.85 : -0.75) + (surging ? (0.45 + sp.pull * 0.45 + (sp.surge || 0)) * F.surge : 0.05));
     c.tension = Math.max(0, Math.min(1, c.tension));
-    const inZone = c.tension >= FIGHT.zone[0] && c.tension <= FIGHT.zone[1];
-    if (reeling) c.dist -= dt * (inZone ? 0.24 : 0.07) / heavy * (surging ? 0.3 : 1);
+    const inZone = c.tension >= F.zone[0] && c.tension <= F.zone[1];
+    if (reeling) c.dist -= dt * (inZone ? 0.24 : 0.07) / heavy * (surging ? 0.3 : 1) * F.reel;
     if (surging && !reeling) c.dist = Math.min(1, c.dist + dt * 0.05 * sp.pull);
     c.hot = c.tension >= 0.995 ? c.hot + dt : 0;
     c.slack = c.tension <= 0.06 ? c.slack + dt : 0;
     if (c.dist <= 0) { c.dist = 0; c.state = "landed"; }
-    else if (c.hot >= FIGHT.snapAfter) c.state = "snapped";
-    else if (c.slack >= FIGHT.slackAfter) c.state = "lost";
+    else if (c.hot >= F.snapAfter) c.state = "snapped";
+    else if (c.slack >= F.slackAfter) c.state = "lost";
   }
   return c;
 }
@@ -129,7 +152,7 @@ export function strike(c) {
 }
 
 export const isOver = (c) => ["landed", "snapped", "lost", "spooked", "missed"].includes(c.state);
-export const inZone = (t) => t >= FIGHT.zone[0] && t <= FIGHT.zone[1];
+export const inZone = (t, zone = FIGHT.zone) => t >= zone[0] && t <= zone[1];
 
 // Forage: what grows by the camps. Saltmouth's shore gives samphire.
 export const FORAGE = {
