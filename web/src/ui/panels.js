@@ -157,6 +157,7 @@ export class JournalPanel extends Panel {
       ${g.progress?.journalHtml?.(badge) || ""}
       ${g.ashore?.journalHtml?.() || ""}
       ${g.trails?.journalHtml?.(badge) || ""}
+      ${g.expedition?.journalHtml?.() || ""}
       <h3>Places</h3><div class="tiles">${places.map((p) => tile(j.has(p.id), placeBadge(p, j.has(p.id)), j.has(p.id) ? p.name : "Unknown", j.has(p.id) ? p.blurb : "Not found yet")).join("")}</div>
       <h3>Feats</h3><div class="tiles">${FEATS.map((f) => tile(j.feats.has(f.id), badge(f.icon, j.feats.has(f.id), { feat: true }), f.name, f.text)).join("")}</div>
       <h3>Races</h3><div class="list">${races}</div></div>`;

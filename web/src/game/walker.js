@@ -96,6 +96,7 @@ export class Walker {
 
   interact() {
     if (this.game.ashore?.interact?.()) return true;
+    if (this.game.expedition?.interact?.()) return true;   // expedition: the notice, a wild fire, back to the boat
     const s = this.spot();
     if (!s) return false;
     const g = this.game;
@@ -149,6 +150,7 @@ export class Walker {
     } else this.phase = lerp(this.phase, Math.round(this.phase / Math.PI) * Math.PI, clamp(dt * 8, 0, 1));
     const s = this.spot();
     if (g.ashore?.promptAshore?.(s)) return;   // fishing, forage, the fire (game/ashore.js)
+    if (g.expedition?.promptWalker?.(s)) return;   // expedition: the notice, a wild fire (game/expedition.js)
     const touch = g.input.touch;
     g.hud.prompt(g.hud.anyOpen() ? null : s ? `${touch ? `<button class="btn" id="p-spot">${s.label}</button>` : `<kbd>E</kbd> ${s.label}`}` : touch ? `<span class="small"><b>▲ ▼ ◀ ▶</b> walk · hold <b>▲</b> to run · drag to look</span>` : `<span class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · drag to look</span>`);
     const pb = document.getElementById("p-spot");

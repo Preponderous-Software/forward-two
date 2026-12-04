@@ -42,6 +42,9 @@ export const FEATS = [
   // 0.4.0: the fishmonger and fishing from the boat.
   { id: "fishmonger", name: "Fishmonger", text: "Sell ten fish at the Saltmouth market.", icon: "scales" },
   { id: "boat-catch", name: "Over the Side", text: "Land a fish from your boat.", icon: "boatrod" },
+  // 0.5.0: the source-to-sea expedition (game/expedition.js; badge art in ui/expedition-art.js).
+  { id: "expedition", name: "Expedition", text: "Paddle source to sea as an expedition, camping each night.", icon: "pack" },
+  { id: "expedition-gold", name: "Gold Expedition", text: "Finish an expedition with a gold medal.", icon: "compass" },
 ];
 
 export class Journal {
