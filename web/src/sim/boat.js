@@ -2,6 +2,9 @@
 // the water level; no DOM, no engine, so tests drive it directly.
 import { riverAt, waterAt, heightAt } from "../world/terrain.js";
 import { flowSpeed } from "../world/rivers.js";
+import { swellAt } from "../world/coast.js";
+
+const SWELL = { h: 0, dx: 0, dz: 0 };   // scratch for swellAt
 import { clamp, lerp } from "../world/noise.js";
 
 export const BOATS = {
@@ -156,14 +159,21 @@ export function stepBoat(world, boat, dt, features = null) {
   boat.x = nx; boat.z = nz;
   // Height: follow the water, with a little lag so drops feel like drops.
   const w = waterAt(world, boat.x, boat.z);
-  const target = Number.isNaN(w) ? boat.y : w;
+  const t = (boat.t || 0) + dt; boat.t = t;
+  // The swell on the sea (world/coast.js, 0.5.0): the boat heaves and rocks
+  // on it. world.seaT is the game's clock, so every boat rides the same waves.
+  const sw = world.coast && !Number.isNaN(w) ? swellAt(world, boat.x, boat.z, world.seaT ?? t, SWELL) : null;
+  const target = Number.isNaN(w) ? boat.y : w + (sw ? sw.h : 0);
   if (target < boat.y - 1.2) { boat.airborne += dt; boat.y = lerp(boat.y, target, clamp(dt * 3, 0, 1)); if (boat.airborne > 0.25 && !boat.dropFlag) { events.push({ type: "drop", height: boat.y - target }); boat.dropFlag = true; } }
   else { boat.y = lerp(boat.y, target, clamp(dt * 10, 0, 1)); boat.airborne = 0; boat.dropFlag = false; }
   // Pitch and roll from rough water.
-  const t = (boat.t || 0) + dt; boat.t = t;
   const rough = cur.cls >= 2 ? (cur.cls - 1) * 0.04 : 0.008;
   boat.pitch = Math.sin(t * 3.1) * rough + Math.sin(t * 5.3) * rough * 0.5;
   boat.roll = Math.sin(t * 2.3 + 1) * rough + boat.spin * -0.06;
+  if (sw && sw.h !== 0) {
+    boat.pitch += Math.atan(sw.dx * fx + sw.dz * fz) * 0.9;
+    boat.roll += Math.atan(sw.dz * fx - sw.dx * fz) * 0.9;
+  }
   boat.strokeT += dt;
   // Stability recovers on calm water.
   if (cur.cls <= 1 && !boat.swimming) boat.stability = Math.min(1, boat.stability + dt * 0.08);

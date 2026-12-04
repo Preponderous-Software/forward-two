@@ -7,6 +7,7 @@ import { heightAt, waterAt } from "../world/terrain.js";
 import { clamp, lerp, smoothstep } from "../world/noise.js";
 import { mulberry32 } from "../world/rng.js";
 import { POINT_SOFT } from "../render/bridge.js";
+import { COAST_PLACES, coastPlace, coastRegion, seaAt } from "../world/coast.js";
 
 // river, fraction along it, side (+1 river-right, -1 river-left)
 export const CAMPS = [
@@ -31,6 +32,8 @@ export const LANDMARKS = [
   { id: "wheel", name: "The Mill Wheel", river: "cold", f: 0.52, side: 1, kind: "wheel", blurb: "Turned by the Coldwater for a hundred years." },
   { id: "rookery", name: "Heron Rookery", river: "long", f: 0.93, side: -1, kind: "rookery", blurb: "Grey herons nest in the dead trees of the delta." },
   { id: "lighthouse", name: "Saltmouth Light", river: "long", f: 0.975, side: -1, kind: "lighthouse", blurb: "The end of the river. The light turns all night." },
+  // 0.5.0: the coast past Saltmouth, placed by world/coast.js (river "coast").
+  ...COAST_PLACES.map((p) => ({ ...p, river: "coast", f: 0, side: 0 })),
 ];
 
 const WOOD = [0.42, 0.28, 0.16], WOOD_D = [0.28, 0.18, 0.1], STONE = [0.55, 0.53, 0.5], CANVAS = [0.86, 0.8, 0.66], ROOF = [0.45, 0.2, 0.15];
@@ -47,6 +50,7 @@ export class Places {
     const w = this.game.world;
     const riverById = Object.fromEntries(w.rivers.map((r) => [r.id, r]));
     const at = (def) => {
+      if (def.river === "coast") { const p = coastPlace(w, def.id) || { x: w.size * 0.97, z: w.size * 0.97, level: 0 }; return { x: p.x, z: p.z, level: p.level, tx: 1, tz: 0, half: 0, sample: null }; }   // 0.5.0
       if (def.river === "lake") {
         const L = w.lake;
         if (def.kind === "isle") return { x: L.cx - L.R * 0.15, z: L.cz + L.R * 0.1, level: L.level, tx: 1, tz: 0, half: 0, sample: null };
@@ -366,8 +370,9 @@ export class Places {
   regionName(x, z) {
     const w = this.game.world;
     if (w.lake.inside(x, z)) return "Mirror Lake";
-    const wl = waterAt(w, x, z);
-    if (wl === 0 && heightAt(w, x, z) < -1) return "The Sea";
+    const coast = coastRegion(w, x, z);   // 0.5.0: the bays, coves and caves
+    if (coast) return coast;
+    if (seaAt(w, x, z) && heightAt(w, x, z) < (w.tide || 0) - 1) return "The Sea";
     const b = this.game.boat, hit = b && b.current && b.current.hit;
     if (!hit) return null;
     const r = hit.river, f = hit.sample.s / r.length;
