@@ -45,8 +45,9 @@ each side, and the sea has a tide.
   bands above. Water below the red means the cave is open.
 - A boat the tide leaves on the sand (or a cave shuts on, or an old save put on
   what is now land) floats off to the nearest water with a toast.
-- **HUD**: on the coast the line under the place name reads e.g. "Tide falling
-  · low 10:56 · The Needle's Eye open · float 230 m". Nearing a cave, a toast
+- **HUD**: on the coast the line under the place name reads e.g. "The Needle's
+  Eye open · float 230 m · Tide falling · low 10:56": what you can act on
+  comes first, since a phone cuts the line short. Nearing a cave, a toast
   says whether it is open and when it next opens or shuts.
 
 ### Swell
@@ -155,4 +156,23 @@ corner is still sea at every tide.
   covers (it does not drown you).
 - Remote boats (multiplayer) take the water level from their own position, so
   their tide is your tide (each client keeps its own clock).
-- Seals are simple shapes; no sound for the sea or the seals.
+- Seals are simple shapes; no sound for the sea or the seals. They are too
+  small to make out in the stills at these camera distances.
+- On the tiny world Kettle Cove's ring of cliffs is a few big flat facets
+  (12 m cells), and a close camera can sit inside the wall
+  (`kettle-cove.jpg`). Small and full are smoother. The cave roof boxes read
+  as boxes from close up.
+- Headless checks covered tiny and small only (a full world in SwiftShader
+  is too slow on this box). Not played by hand with touch; the phone stills
+  are a 390x844 emulated viewport.
+
+## Stills (docs/playtests/0.5.0/coast/)
+- `needle-low.jpg` / `needle-high.jpg` (small world, desktop): the Needle's
+  Eye at low water (open, tide post showing) and at high water (shut).
+- `seal-isle-low.jpg`: Seal Isle and the Seal Gate at low water.
+- `bramble-cove.jpg`: Bramble Cove from Saltmouth Bay at half tide.
+- `kettle-cove.jpg`: inside Kettle Cove at low water.
+- `needle-low-phone.jpg`, `needle-high-phone.jpg`, `seal-isle-low-phone.jpg`
+  and `needle-low-phone-page.jpg` (with the HUD): phone, tiny world. The page
+  shot shows the old HUD line cut short, which is why the cave state now
+  comes first.

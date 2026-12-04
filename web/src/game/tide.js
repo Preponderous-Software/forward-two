@@ -268,17 +268,18 @@ export class Tide {
     const g = this.game, w = g.world, b = g.boat;
     if (!this.ok || !b || g.walker?.active || g.caller?.rapid) return null;
     if (!coastRegion(w, b.x, b.z) && !seaAt(w, b.x, b.z)) return null;
-    const s = tideState(this.days());
-    let out = s.rising ? `Tide rising · high ${this.at(s.toHigh)}` : `Tide falling · low ${this.at(s.toLow)}`;
+    // Most useful first: on a phone the line is cut short after ~25 letters.
+    const s = tideState(this.days()), parts = [];
     const open = caveOpenAt(w.tide || 0);
     for (const cv of this.caves) {
       if (Math.hypot(b.x - cv.mid.x, b.z - cv.mid.z) > 220) continue;
-      out += open ? ` · ${cv.name} open` : ` · ${cv.name} shut`;
+      parts.push(`${cv.name} ${open ? "open" : "shut"}`);
       break;
     }
     const d = this.dest();
-    if (d) out += ` · ${d.float ? "float" : d.name} ${Math.round(Math.hypot(d.x - b.x, d.z - b.z))} m`;
-    return out;
+    if (d) parts.push(`${d.float ? "float" : d.name} ${Math.round(Math.hypot(d.x - b.x, d.z - b.z))} m`);
+    parts.push(s.rising ? `Tide rising · high ${this.at(s.toHigh)}` : `Tide falling · low ${this.at(s.toLow)}`);
+    return parts.join(" · ");
   }
 
   journalHtml() {

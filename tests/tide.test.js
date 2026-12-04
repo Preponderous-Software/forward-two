@@ -183,7 +183,9 @@ test("the HUD line on the sea gives the tide; inland it stays out of the way", a
   setTide(g, 0.2);
   const seal = g.world.coast.islands.find((i) => i.id === "coast-seal"), p = fromCoast(g.world.size, seal.y, seal.e - 70);
   put(g, p.x, p.z);
-  assert.match(g.tide.hudSub(), /^Tide (rising · high|falling · low) \d\d:\d\d/);
+  assert.match(g.tide.hudSub(), /Tide (rising · high|falling · low) \d\d:\d\d$/);
+  const cv = g.tide.caves[0]; put(g, cv.mid.x + 60 * cv.dx, cv.mid.z + 60 * cv.dz);
+  assert.match(g.tide.hudSub(), /^The (Needle.s Eye|Seal Gate) (open|shut) · /, "the cave first, for narrow screens");
   put(g, g.world.size * 0.4, g.world.size * 0.4);
   assert.equal(g.tide.hudSub(), null);
   delete g.world.tide; delete g.world.seaT;
