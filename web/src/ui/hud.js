@@ -151,7 +151,7 @@ export class Hud {
     const cur = b.current, hit = cur && cur.hit;
     const where = g.places?.regionName?.(b.x, b.z) || (hit ? hit.river.name : g.world.lake.inside(b.x, b.z) ? "Mirror Lake" : "Open water");
     if (where !== this.whereText) { this.$("h-where").textContent = where; this.whereText = where; }
-    const sub = g.caller.rapid ? `${g.caller.rapid.name} · Class ${CLASS[g.caller.rapid.cls]}` : hit ? `${hit.river.name} · ${cur.cls ? "Class " + CLASS[cur.cls] : "flat water"}` : "";
+    const sub = g.tide?.hudSub?.() || (g.caller.rapid ? `${g.caller.rapid.name} · Class ${CLASS[g.caller.rapid.cls]}` : hit ? `${hit.river.name} · ${cur.cls ? "Class " + CLASS[cur.cls] : "flat water"}` : "");   // 0.5.0 coast: the tide on the sea
     if (sub !== this.subText) { this.$("h-sub").textContent = sub; this.subText = sub; }
     // Who's online.
     const net = g.net, on = net?.online ? `● ${net.players.size + 1} on the river` : "○ offline";

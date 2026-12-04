@@ -127,6 +127,7 @@ export class Game {
     try { const { Ashore } = await import("./ashore.js"); this.ashore = new Ashore(this); } catch (e) { console.warn("ashore", e); }   // camp life: fishing, forage, cooking
     this.coach = new GameCoach(this, this.uiRoot);   // first five minutes + quiet-river hints
     try { const { Trails } = await import("./trails.js"); this.trails = new Trails(this); } catch (e) { console.warn("trails", e); }   // portages, lookouts, wildlife
+    try { const { Tide } = await import("./tide.js"); this.tide = new Tide(this); } catch (e) { console.warn("tide", e); }   // 0.5.0 coast: tide, sea caves, swell, Wren's coast errands
     this.canvas.addEventListener("pointerdown", () => { this.camState.freeUntil = performance.now() + 4000; });
     this.canvas.addEventListener("wheel", () => { this.camState.freeUntil = performance.now() + 4000; }, { passive: true });
     this.boatsOwned = new Set(["raft"]);
@@ -359,6 +360,7 @@ export class Game {
     for (const s of [this.places, this.journal, this.jobs, this.races, this.progress, this.net, this.others, this.save, this.coach, this.life, this.river, this.ashore]) s?.tick?.(dt);
     this.juice?.tick(dt);
     this.trails?.tick(dt);
+    this.tide?.tick(dt);   // 0.5.0 coast: sets world.tide and world.seaT
   }
 
   washAshore() {
@@ -443,6 +445,7 @@ export class Game {
     for (const s of [this.places, this.races, this.others, this.jobs, this.progress, this.coach, this.life, this.river, this.ashore]) s?.draw?.(R, this.labelText, dt);
     this.juice?.draw(R, dt);
     this.trails?.draw(R, this.labelText, dt);
+    this.tide?.draw(R, this.labelText, dt);   // 0.5.0 coast: the sea on the tide, surf, swell, seals
     this.flowWater(dt);
     this.juice?.preCamera(this.kit.cam);
     this.camera(dt);

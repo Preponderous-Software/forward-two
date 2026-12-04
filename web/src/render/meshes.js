@@ -122,7 +122,8 @@ export function waterMesh(world) {
   const { n, cell, water, nearest, seeds, rivers, heights } = world;
   const vid = new Int32Array(n * n).fill(-1);
   const pos = [], col = [], uv = [], idx = [], calm = [], rough = [];
-  const isInland = (c) => !Number.isNaN(water[c]) && !(water[c] <= 0.01 && seeds.level[nearest[c]] <= 0.7);
+  // Sea cells are the sea mesh's, including bays by a higher river (0.5.0 coast: world.tidal).
+  const isInland = (c) => !Number.isNaN(water[c]) && !(water[c] <= 0.01 && (seeds.level[nearest[c]] <= 0.7 || world.tidal?.[c]));
   const vertex = (i, j) => {
     const c = j * n + i;
     if (vid[c] >= 0) return vid[c];
@@ -293,7 +294,8 @@ export function seaMesh(world) {
     let c = [lerp(deep[0], 0.1, mid), lerp(deep[1], 0.33, mid), lerp(deep[2], 0.4, mid)];
     c = [lerp(c[0], 0.24, shallow), lerp(c[1], 0.52, shallow), lerp(c[2], 0.5, shallow)];
     const n = fbm(x / 11, z / 11, world.seed + 31, 2);
-    const surf = (1 - smoothstep(0.1, 1.8 + n * 0.8, d)) * 0.85;
+    // A thin baked surf line: the tide moves the real one (game/tide.js draws it).
+    const surf = (1 - smoothstep(0.1, 0.8 + n * 0.4, d)) * 0.5;
     return [lerp(c[0], 0.88, surf) * 1.2, lerp(c[1], 0.93, surf) * 1.2, lerp(c[2], 0.94, surf) * 1.07].map((v) => Math.min(1, v));
   };
   const W = m + 2 * B + 1, vid = new Int32Array(W * W).fill(-1), dep = new Float32Array(W * W);

@@ -9,6 +9,7 @@
 import { MeshBuilder } from "../render/meshes.js";
 import { POINT_SOFT } from "../render/bridge.js";
 import { heightAt, waterAt } from "../world/terrain.js";
+import { seaAt } from "../world/coast.js";
 import { clamp, lerp } from "../world/noise.js";
 import { mulberry32 } from "../world/rng.js";
 import { SPECIES, SPECIES_BY_ID, WATERS, FORAGE, PERKS, RECIPES, FIGHT, newCast, stepCast, strike, isOver, canCook, useForage, cookWants, fishPrice, marketWants } from "./fishing.js";
@@ -162,7 +163,7 @@ export class Ashore {
   waterAt(x, z) {
     const W = this.game.world;
     if (W.lake?.inside?.(x, z)) return { kind: "lake", cls: 0 };
-    if (waterAt(W, x, z) === 0 && heightAt(W, x, z) < -1) return { kind: "sea", cls: 0 };
+    if (seaAt(W, x, z) && heightAt(W, x, z) < (W.tide || 0) - 1) return { kind: "sea", cls: 0 };   // 0.5.0: the sea stands at the tide
     let best = null, bd = Infinity;
     for (const r of W.rivers || []) for (let i = 0; i < r.samples.length; i += 2) {
       const q = r.samples[i], d = (q.x - x) ** 2 + (q.z - z) ** 2;

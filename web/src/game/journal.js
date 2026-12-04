@@ -1,5 +1,6 @@
 // The River Journal: places found, feats done, pay earned, and the map's
 // explored cells. Saved through Save.
+import { seaAt } from "../world/coast.js";
 export const FEATS = [
   { id: "first-rapid", name: "First Rapid", text: "Run any rapid.", icon: "wave" },
   { id: "clean-line", name: "Clean Line", text: "Run a class III+ rapid with no misses.", icon: "line" },
@@ -42,6 +43,9 @@ export const FEATS = [
   // 0.4.0: the fishmonger and fishing from the boat.
   { id: "fishmonger", name: "Fishmonger", text: "Sell ten fish at the Saltmouth market.", icon: "scales" },
   { id: "boat-catch", name: "Over the Side", text: "Land a fish from your boat.", icon: "boatrod" },
+  // 0.5.0: the coast past Saltmouth (game/tide.js; badge art there too).
+  { id: "low-water", name: "Low Water", text: "Paddle right through a sea cave at low tide.", icon: "seacave" },
+  { id: "coastwise", name: "Coastwise", text: "Find every cove, island and cave on the coast.", icon: "tide" },
 ];
 
 export class Journal {
@@ -119,7 +123,8 @@ export class Journal {
       if (ii >= 0 && jj >= 0 && ii < 64 && jj < 64) this.explored[jj * 64 + ii] = 1;
     }
     if (g.night > 0.6 && !g.walker?.active && Math.hypot(b.vx, b.vz) > 0.5) { this.nightTime += dt; if (this.nightTime > 120) this.feat("night"); }
-    if (this.fromSource && !g.walker?.active && w.water && b.current && !b.current.hit && !w.lake.inside(b.x, b.z) && b.x + b.z > w.size * 1.82) { this.feat("sea"); }
+    // 0.5.0: on the sea (seaAt). The old test (no river under the boat) never passed: every cell has a nearest river sample.
+    if (this.fromSource && !g.walker?.active && w.water && w.tidal && seaAt(w, b.x, b.z) && b.x + b.z > w.size * 1.82) { this.feat("sea"); }
     if (!g.walker?.active && b.current?.hit?.river.id === "long" && b.current.hit.sample.s < 40) this.fromSource = true;
   }
 }
