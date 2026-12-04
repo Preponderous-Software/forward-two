@@ -25,7 +25,7 @@ export const SPECIES = [
   { id: "burbot", name: "Burbot", waters: ["cold", "lake"], when: "night", odds: 2, kg: [0.6, 3.5], pull: 0.45, art: { body: "#6a5d3e", belly: "#c7b98d", fin: "#4f452d", spots: "#3c331f", shape: "eel" }, text: "The freshwater cod. Bites in the dark and the cold." },
   { id: "perch", name: "Perch", waters: ["lake"], when: "day", odds: 6, kg: [0.1, 1.0], pull: 0.3, art: { body: "#8aa04a", belly: "#efe8b8", fin: "#e0662c", spots: null, bars: "#3d4a1c", shape: "perch" }, text: "Striped and greedy. Bites at anything that moves." },
   { id: "pike", name: "Pike", waters: ["lake"], when: "any", odds: 3, kg: [1.5, 7.0], pull: 0.8, art: { body: "#5d7a3c", belly: "#e6e2b0", fin: "#8a6a2a", spots: "#e6e2a0", shape: "pike" }, text: "A long green ambush. Mind your fingers." },
-  { id: "old-pike", name: "Old Ironjaw", waters: ["lake"], when: "dusk", odds: 0.35, kg: [9, 14], pull: 1, art: { body: "#3f5530", belly: "#cfc890", fin: "#6b5326", spots: "#d8d290", shape: "pike", scar: true }, text: "The pike of Mirror Lake. Older than the dock, and twice as stubborn." },
+  { id: "old-pike", name: "Old Ironjaw", waters: ["lake"], when: "dusk", odds: 0.35, kg: [9, 14], pull: 1, surge: 0.12, art: { body: "#3f5530", belly: "#cfc890", fin: "#6b5326", spots: "#d8d290", shape: "pike", scar: true }, text: "The pike of Mirror Lake. Older than the dock, and twice as stubborn." },
   { id: "mackerel", name: "Mackerel", waters: ["sea"], when: "day", odds: 6, kg: [0.2, 0.9], pull: 0.4, art: { body: "#3a8a8c", belly: "#e8eef0", fin: "#2c5a66", spots: null, bars: "#123c48", shape: "minnow" }, text: "Tiger-striped and in a hurry. They come in shoals." },
   { id: "sea-bass", name: "Sea Bass", waters: ["sea"], when: "any", odds: 4, kg: [0.6, 4.0], pull: 0.65, art: { body: "#8e9aa4", belly: "#eef0f2", fin: "#5e6a74", spots: null, shape: "perch" }, text: "Silver and stubborn. Hunts the surf by the light." },
   { id: "flounder", name: "Flounder", waters: ["sea"], when: "any", odds: 3, kg: [0.3, 1.8], pull: 0.3, art: { body: "#8a7a5a", belly: "#efe6d0", fin: "#6e5f40", spots: "#d07a3a", shape: "flat" }, text: "A flat fish that lies on the sand and looks up." },
@@ -97,16 +97,21 @@ export function stepCast(c, dt, reeling = false) {
   } else if (c.state === "bite") {
     if (c.t >= c.biteEnd) c.state = "missed";
   } else if (c.state === "fight") {
-    const sp = c.sp, heavy = 0.6 + Math.min(1.6, c.kg / 4);
+    const sp = c.sp, heavy = 0.6 + Math.min(1.2, c.kg / 4);
     // The fish surges now and then; harder fish more often.
     if (c.surge > 0) c.surge -= dt;
     else if ((c.nextSurge -= dt) <= 0) { c.surge = 0.5 + c.rnd() * 0.7 * (0.5 + sp.pull); c.nextSurge = 1.0 + c.rnd() * 2.2 * (1.2 - sp.pull * 0.6); }
     const surging = c.surge > 0;
-    c.tension += dt * ((reeling ? 0.85 : -0.75) + (surging ? 0.55 + sp.pull * 0.9 : 0.05));
+    // A surge lifts the tension; letting go of the reel must still bring it
+    // down (or nearly), so a careful angler can ride out any surge. Before
+    // 0.4.1 a pike's surge (pull 0.8) climbed +0.52/s with the reel let go and
+    // snapped the line from anywhere in the green. `sp.surge` is a legend's
+    // extra: Old Ironjaw comes in only if the line is kept in the lower green.
+    c.tension += dt * ((reeling ? 0.85 : -0.75) + (surging ? 0.45 + sp.pull * 0.45 + (sp.surge || 0) : 0.05));
     c.tension = Math.max(0, Math.min(1, c.tension));
     const inZone = c.tension >= FIGHT.zone[0] && c.tension <= FIGHT.zone[1];
     if (reeling) c.dist -= dt * (inZone ? 0.24 : 0.07) / heavy * (surging ? 0.3 : 1);
-    if (surging && !reeling) c.dist = Math.min(1, c.dist + dt * 0.08 * sp.pull);
+    if (surging && !reeling) c.dist = Math.min(1, c.dist + dt * 0.05 * sp.pull);
     c.hot = c.tension >= 0.995 ? c.hot + dt : 0;
     c.slack = c.tension <= 0.06 ? c.slack + dt : 0;
     if (c.dist <= 0) { c.dist = 0; c.state = "landed"; }

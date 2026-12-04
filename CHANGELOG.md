@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1 (2026-12-03)
+
+A fishing fix. No save changes.
+
+### Fixes
+- Pike, eels and sea bass can be landed: letting go of the reel when a fish
+  surges now holds the line, where a surge used to climb to a snap from
+  anywhere in the green. A pike takes about half a minute, a salmon under a
+  minute.
+- Old Ironjaw is hard but possible: keep the line in the lower green and it
+  comes in after about two minutes; ride it near the red and it breaks free.
+
 ## 0.4.0 (2026-12-03)
 
 Fish for a living. 0.3.x saves load as they are; two new optional save fields.
