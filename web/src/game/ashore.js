@@ -9,16 +9,18 @@
 import { MeshBuilder } from "../render/meshes.js";
 import { POINT_SOFT } from "../render/bridge.js";
 import { heightAt, waterAt } from "../world/terrain.js";
+import { seaAt } from "../world/coast.js";
 import { clamp, lerp } from "../world/noise.js";
 import { mulberry32 } from "../world/rng.js";
 import { SPECIES, SPECIES_BY_ID, WATERS, FORAGE, PERKS, RECIPES, FIGHT, newCast, stepCast, strike, isOver, canCook, useForage, cookWants, fishPrice, marketWants } from "./fishing.js";
 import { fishSvg, dishSvg, forageSvg, FEAT_ART } from "../ui/fishart.js";
 import { ART } from "../ui/badges.js";
 import { track } from "./insight/insight.js";   // first-use play stats (no-op when off)
+import { CREEL_BIG } from "./tackle.js";          // tackle (0.5.0): the Wicker Creel's size
 
 Object.assign(ART, FEAT_ART);   // the camp-life feats' badge art
 
-export const CREEL = 6;          // fish you can carry
+export const CREEL = 6;          // fish you can carry (more with the Wicker Creel: creelSize())
 export const PANTRY_MAX = 9;     // of each forage kind
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -37,7 +39,7 @@ export function cleanAshore(d) {
     if (!SPECIES_BY_ID[id] || !isObj(v)) continue;
     out.log[id] = { n: fin(v.n) && v.n > 0 ? Math.floor(v.n) : 1, best: fin(v.best) && v.best > 0 ? v.best : 0 };
   }
-  if (Array.isArray(d.creel)) out.creel = d.creel.filter((f) => isObj(f) && SPECIES_BY_ID[f.id] && fin(f.kg)).slice(0, CREEL).map((f) => ({ id: f.id, kg: f.kg }));
+  if (Array.isArray(d.creel)) out.creel = d.creel.filter((f) => isObj(f) && SPECIES_BY_ID[f.id] && fin(f.kg)).slice(0, Math.max(CREEL, CREEL_BIG)).map((f) => ({ id: f.id, kg: f.kg }));
   if (isObj(d.pantry)) for (const k of Object.keys(FORAGE)) if (fin(d.pantry[k])) out.pantry[k] = clamp(Math.floor(d.pantry[k]), 0, PANTRY_MAX);
   if (isObj(d.meal) && RECIPES.some((r) => r.id === d.meal.id) && fin(d.meal.left) && d.meal.left > 0) out.meal = { id: d.meal.id, left: Math.min(d.meal.left, 3600) };
   if (fin(d.cooked) && d.cooked > 0) out.cooked = Math.floor(d.cooked);
@@ -64,6 +66,9 @@ export class Ashore {
   data() {
     return { log: this.log, creel: this.creel, pantry: this.pantry, meal: this.meal ? { id: this.meal.id, left: Math.round(this.meal.left) } : null, cooked: this.cooked, waters: this.waters, served: this.served, sold: this.sold, takings: this.takings };
   }
+
+  // tackle (0.5.0): how many fish the creel holds now.
+  creelSize() { return this.game.tackle?.creelSize?.(CREEL) ?? CREEL; }
 
   // --- perks ------------------------------------------------------------
   perks() { const r = this.meal && RECIPES.find((x) => x.id === this.meal.id); return r ? r.perks : []; }
@@ -162,7 +167,7 @@ export class Ashore {
   waterAt(x, z) {
     const W = this.game.world;
     if (W.lake?.inside?.(x, z)) return { kind: "lake", cls: 0 };
-    if (waterAt(W, x, z) === 0 && heightAt(W, x, z) < -1) return { kind: "sea", cls: 0 };
+    if (seaAt(W, x, z) && heightAt(W, x, z) < (W.tide || 0) - 1) return { kind: "sea", cls: 0 };   // 0.5.0: the sea stands at the tide
     let best = null, bd = Infinity;
     for (const r of W.rivers || []) for (let i = 0; i < r.samples.length; i += 2) {
       const q = r.samples[i], d = (q.x - x) ** 2 + (q.z - z) ** 2;
@@ -181,7 +186,7 @@ export class Ashore {
     const g = this.game, w = fromBoat ? g.boat : g.walker, water = this.waterAt(spot.x, spot.z);
     if (water.cls >= 3) { g.hud.toast("Too rough to fish here. Find a pool, an eddy or the lake.", 3); return; }
     const hour = (g.clock || 0) * 24;
-    this.cast = newCast(this.rnd, { water: water.kind, hour, bonus: water.cls === 0 ? 0.3 : 0 });
+    this.cast = newCast(this.rnd, { water: water.kind, hour, bonus: water.cls === 0 ? 0.3 : 0, ...this.game.tackle?.castOpts?.() });   // tackle: rod + lure
     Object.assign(this.cast, { bx: spot.x, bz: spot.z, by: spot.y, fly: 0, wiggle: 0, boat: fromBoat });
     const toward = Math.atan2(spot.z - w.z, spot.x - w.x);
     if (fromBoat) {
@@ -206,6 +211,7 @@ export class Ashore {
     if (c.fly < 1) { c.fly = Math.min(1, c.fly + dt * 1.8); if (c.fly >= 1) g.audio?.splash?.(0.25); }
     if (back && !this.prevBack && !isOver(c)) { this.prevBack = back; this.endCast(); g.hud.toast("You reel in.", 1.6); return; }
     if (fwd && !this.prevFwd && c.fly >= 1 && c.state !== "fight") this.doStrike();
+    g.tackle?.swapKeys?.(held);   // tackle: A / D swap rod / lure (from the next cast)
     this.prevFwd = fwd; this.prevBack = back;
     if (!this.cast) return;
     const before = c.state;
@@ -235,7 +241,7 @@ export class Ashore {
     if (!sp.junk && !this.waters.includes(c.water)) this.waters.push(c.water);
     let kept = "";
     if (sp.junk) kept = "Into the log it goes.";
-    else if (this.creel.length < CREEL) { this.creel.push({ id: sp.id, kg: c.kg }); kept = `In the creel (${this.creel.length}/${CREEL}). Cook it at a camp fire.`; }
+    else if (this.creel.length < this.creelSize()) { this.creel.push({ id: sp.id, kg: c.kg }); kept = `In the creel (${this.creel.length}/${this.creelSize()}). Cook it at a camp fire.`; }
     else kept = "Your creel is full, so you let it go.";
     g.hud.card(`${fishSvg(sp, true, 120)}<div class="kicker">${first ? "New in the catch log" : best ? "Your biggest yet" : "Caught"}</div><b>${esc(sp.name)}${sp.junk ? "" : ` · ${c.kg.toFixed(2)} kg`}</b><span>${esc(first ? sp.text : kept)}</span>`);
     if (first && !sp.junk) g.journal?.earn?.(8, `first ${sp.name}`);
@@ -445,6 +451,7 @@ export class Ashore {
       : touch ? "Tap Strike when the float goes under." : "Press <kbd>E</kbd> or <kbd>Space</kbd> when the float goes under. <kbd>S</kbd> reels in.";
     const h = document.getElementById("ash-help");
     if (h.dataset.v !== help) { h.innerHTML = help; h.dataset.v = help; }
+    g.tackle?.updateHud?.(c);   // tackle: the rod's green band, the rod and lure chips
   }
 
   updateMealChip() {
@@ -478,6 +485,7 @@ export class Ashore {
     g.audio?.judgment?.("perfect");
     g.journal?.feat?.("camp-cook");
     g.save?.soon();
+    g.coop?.onCook?.(r);   // co-op: party members at this fire share the meal (game/coop.js)
     return true;
   }
 
@@ -569,20 +577,26 @@ class FirePanel {
       const want = SPECIES_BY_ID[A.wanted()];
       const rows = A.creel.map((f, i) => { const s = SPECIES_BY_ID[f.id], p = A.price(f); return `<div class="ash-mini">${fishSvg(s, true, 54)}<span>${esc(s.name)}<i>${f.kg.toFixed(2)} kg${f.id === want.id ? " · wanted" : ""}</i></span><button class="btn ghost" data-sell="${i}">Sell · ${p}</button></div>`; }).join("");
       const total = A.creel.reduce((a, f) => a + A.price(f), 0);
-      market = `<h3>The fishmonger <span class="small">creel ${A.creel.length}/${CREEL}</span></h3><div class="ash-wish">${fishSvg(want, true, 64)}<div><b>Wanted today: ${esc(want.name)}</b><br><span class="small">Fetches double. The rest sell at the going rate.</span></div></div>
+      market = `<h3>The fishmonger <span class="small">creel ${A.creel.length}/${A.creelSize()}</span></h3><div class="ash-wish">${fishSvg(want, true, 64)}<div><b>Wanted today: ${esc(want.name)}</b><br><span class="small">Fetches double. The rest sell at the going rate.</span></div></div>
         ${A.creel.length ? `<div class="ash-creel ash-market">${rows}</div><div class="row"><button class="btn" id="ash-sellall">Sell the lot · ${total}</button></div>` : `<p class="small">Nothing to sell. Bring fish from any water.</p>`}`;
     }
+    const tackle = g.tackle?.fireHtml?.(c) || "";   // tackle (0.5.0): the shop at Saltmouth (under the market), the tackle box elsewhere
     this.el.innerHTML = `<div class="card"><button class="btn ghost close" data-x>Done</button><h2>By the fire · ${esc(c.name)}</h2>
       ${meal}
-      ${market || `<h3>Creel <span class="small">${A.creel.length}/${CREEL}</span></h3><div class="ash-creel">${creel}</div>`}
+      ${market || `<h3>Creel <span class="small">${A.creel.length}/${A.creelSize()}</span></h3><div class="ash-creel">${creel}</div>`}
+      ${market ? tackle : ""}
       <div class="ash-pantry">${pantry}</div>
       <h3>Cook</h3><div class="tiles">${recipes}</div>
       ${wishHtml}
-      <div class="row" style="margin-top:12px"><button class="btn ghost" id="ash-rest">Rest until ${g.night > 0.5 ? "morning" : "evening"}</button><button class="btn ghost" id="ash-camp">Camp menu</button></div></div>`;
+      ${market ? "" : tackle}
+      ${g.coop?.fireHtml?.(c) || ""}
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="ash-rest">Rest until ${g.restUntil?.() ?? (g.night > 0.5 ? "morning" : "evening")}</button><button class="btn ghost" id="ash-camp">Camp menu</button></div></div>`;
     this.el.querySelector("[data-x]").onclick = () => this.close();
+    g.coop?.bindFire?.(this.el);   // co-op: give a fish to a party member at this fire (game/coop.js)
     this.el.querySelectorAll("[data-cook]").forEach((b) => (b.onclick = () => { A.cook(RECIPES.find((r) => r.id === b.dataset.cook)); this.render(); }));
     this.el.querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => { A.sell(+b.dataset.sell); this.render(); }));
     const all = this.el.querySelector("#ash-sellall"); if (all) all.onclick = () => { A.sell("all"); this.render(); };
+    g.tackle?.bindFire?.(this.el, c, () => this.render());   // tackle: the shop / tackle box
     const give = this.el.querySelector("#ash-give"); if (give) give.onclick = () => { A.give(c); this.render(); };
     this.el.querySelector("#ash-rest").onclick = () => { g.restAt(c); this.render(); };
     this.el.querySelector("#ash-camp").onclick = () => { this.close(); g.hud.panels.camp?.openAt(c, "camp"); };

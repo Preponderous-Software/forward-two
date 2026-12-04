@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.5.0 (2026-12-04)
+
+A big one: spend your fish money on tackle, paddle the whole river as an
+expedition, explore the coast past Saltmouth on the tide, and paddle with
+friends. 0.4.x saves load as they are; the new progress lives in new,
+optional save fields (`tackle`, `expedition`, `coast`, `coop`).
+
+### Tackle and paint
+- A tackle shop at Saltmouth's fire, next to the fishmonger: four rods
+  (Hazel, Willow Wand, Stout, Greenheart) that change the fight, and four
+  lures (Worm, Spinner, Deadbait, Sea Feather) that change what bites. Swap
+  them with A and D (pad bumpers, or tap the chips) while fishing.
+- The Wicker Creel carries ten fish instead of six.
+- Two-tone boat paints at any camp's Gear tab.
+- Feats: Well Kitted Angler, Fresh Paint.
+
+### Source to sea
+- At Deckhand rank a notice at Tarn Hut offers the Long Water as an
+  expedition: pack food (oatcakes, smoked fish, forage), then paddle to
+  Saltmouth, camping each night.
+- Food and stamina run down; going hungry or weary weakens the boat, it never
+  ends the run. Make a wild camp on any bank: land, light a fire, cook, rest.
+- Each night closes a day in the logbook; the finish gives a medal, a drawn
+  logbook card and pay. Feats: Expedition, Gold Expedition.
+
+### The coast
+- Past Saltmouth the sea opens into two bays with cliffs, beaches and three
+  islands: Gull Rock, Tern Skerry and Seal Isle.
+- A tide rises and falls a metre either way. At low water the Needle's Eye
+  opens into Kettle Cove, and the Seal Gate runs through Seal Isle; tide
+  posts and a HUD line tell you when.
+- Swell on the open sea, calmer in coves; seals haul out at low water; fish
+  for mackerel, sea bass and flounder from the boat.
+- Wren at Saltmouth Light has two coast errands. Feats: Low Water, Coastwise.
+
+### Co-op
+- Start a party (a code like WREN-477, or a link) and paddle with up to three
+  friends: coloured rings and name tags, the party on the map, and a regroup
+  call to the leader.
+- Co-op descents: one of you guides and sends calls (Left, Right, Eddy out,
+  Stop) that pop on the paddlers' screens; one shared result card.
+- Sit at the same fire to see each other's catch, give a fish, and share a
+  meal's perk.
+
+### Fixes
+- Resting at a camp from 19:00 now rests until morning (in summer it rested
+  "until evening" and did nothing).
+- The Source to Sea feat can be earned (reaching the sea was never detected).
+- A colour picked in the menu is applied to the boat on load.
+
 ## 0.4.1 (2026-12-03)
 
 A fishing fix. No save changes.

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SPECIES, SPECIES_BY_ID, WATERS, RECIPES, FIGHT, dayPart, catchable, pickSpecies, weightFor, newCast, stepCast, strike, isOver, canCook, useForage, cookWants, fishPrice, marketWants } from "../web/src/game/fishing.js";
 import { Ashore, cleanAshore, campWater, CREEL } from "../web/src/game/ashore.js";
+import { CREEL_BIG } from "../web/src/game/tackle.js";
 import { fishSvg, dishSvg, FEAT_ART } from "../web/src/ui/fishart.js";
 import { FEATS } from "../web/src/game/journal.js";
 import { Save, KEY, normalizeSave } from "../web/src/game/save.js";
@@ -121,7 +122,8 @@ test("cleanAshore repairs damaged camp-life data and never throws", () => {
   assert.deepEqual(cleanAshore(undefined).creel, []);
   const d = cleanAshore({ log: { "brown-trout": { n: 2, best: 1.5 }, "sea-dragon": { n: 1 }, perch: "x" }, creel: [{ id: "perch", kg: 0.4 }, { id: "nope", kg: 1 }, null, ...Array(10).fill({ id: "dace", kg: 0.1 })], pantry: { berries: 40, mushrooms: -2, herbs: "x" }, meal: { id: "stick-fish", left: 99999 }, waters: ["lake", "moon", "lake"], cooked: "x", served: { fork: 2, x: "y" } });
   assert.deepEqual(d.log, { "brown-trout": { n: 2, best: 1.5 } });
-  assert.equal(d.creel.length, CREEL); assert.equal(d.creel[0].id, "perch");
+  // 0.5.0: up to the Wicker Creel's size is kept (the creel you can fill is still CREEL without it).
+  assert.equal(d.creel.length, CREEL_BIG); assert.ok(CREEL_BIG > CREEL); assert.equal(d.creel[0].id, "perch");
   assert.deepEqual(d.pantry, { berries: 9, mushrooms: 0 });
   assert.equal(d.meal.left, 3600);
   assert.deepEqual(d.waters, ["lake"]); assert.equal(d.cooked, 0); assert.deepEqual(d.served, { fork: 2 });

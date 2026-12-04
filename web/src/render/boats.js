@@ -14,6 +14,9 @@ import {
 
 const DARK = [0.08, 0.08, 0.1], WOOD = [0.58, 0.4, 0.22], CREAM = [0.92, 0.9, 0.84], ROPE = [0.2, 0.2, 0.22];
 const scale = (c, k) => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
+// A paint's trim stripe (game/tackle.js puts it on the colour as `c.trim`),
+// else the hull colour shaded as before.
+const trim = (c, k) => c.trim || scale(c, k);
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // Who's in the boat: PFD, shirt, helmet and skin, so a crew reads as people.
@@ -193,7 +196,7 @@ function raftHull(b, c) {
   for (let k = 1; k < 8; k++) { const a = Math.PI / 2 - (k / 8) * Math.PI; const x = straight + Math.cos(a) * R; path.push([x, yAt(x), Math.sin(a) * R]); }
   for (let k = 0; k <= 4; k++) { const x = straight - (2 * straight * k) / 4; path.push([x, yAt(x), -R]); }
   for (let k = 1; k < 8; k++) { const a = -Math.PI / 2 - (k / 8) * Math.PI; const x = -straight + Math.cos(a) * R; path.push([x, yAt(x), Math.sin(a) * R]); }
-  const rub = scale(c, 0.55);
+  const rub = trim(c, 0.55);
   // The two lowest faces are a darker rub strip.
   pipe(b, path, r, 8, c, true, (k) => (k === 5 || k === 6 ? rub : c));
   // Perimeter grab line just above the tube's waist, outside.
@@ -219,7 +222,7 @@ function kayakHull(b, c) {
   const S = loft(b, {
     L: 1.8, B: 0.33, g0: 0.12, sheer: 0.08, sheerAft: 0.05, k0: -0.2, rocker: 0.14, stem: 0.06, n: 12,
     prof: [[1, 0], [0.97, 0.35], [0.78, 0.75], [0.4, 0.96], [0, 1]], col: c,
-    band: (j) => (j === 3 ? scale(c, 0.78) : c), deck: scale(c, 1.1), crown: 0.42,
+    band: (j) => (j === 3 ? trim(c, 0.78) : c), deck: c.trim ? c.trim : scale(c, 1.1), crown: 0.42,
   });
   // Cockpit: a coaming ring with the spray deck stretched over it.
   const cx = -0.15, ax = 0.42, az = 0.25, N = 12;
@@ -250,7 +253,7 @@ function canoeHull(b, c) {
   const S = loft(b, {
     L: 2.5, B: 0.46, g0: 0.26, sheer: 0.3, k0: -0.24, rocker: 0.24, stem: 0.1, n: 14,
     prof: [[1, 0], [0.99, 0.3], [0.9, 0.65], [0.6, 0.92], [0, 1]], col: c,
-    band: (j) => (j === 0 ? scale(c, 1.15) : j === 3 ? scale(c, 0.82) : c),
+    band: (j) => (j === 0 ? trim(c, 1.15) : j === 3 ? scale(c, 0.82) : c),
     inside: scale(c, 0.72), rail: WOOD,
   });
   // Seats, a centre thwart, deck plates at the ends and a load.
@@ -270,7 +273,7 @@ function doryHull(b, c) {
   const S = loft(b, {
     L: 2.8, B: 0.86, g0: 0.42, sheer: 0.58, sheerAft: 0.38, k0: -0.12, rocker: 0.42, stem: 0.18, n: 14, bowP: 2.0, sternP: 2.6, transom: 0.34,
     prof: [[1, 0], [0.8, 0.7], [0.64, 1], [0, 1]], col: c,
-    band: (j) => (j === 0 ? c : j === 1 ? scale(c, 0.8) : [0.16, 0.17, 0.2]), inside: CREAM, rail: WOOD, transomCol: scale(c, 0.85),
+    band: (j) => (j === 0 ? c : j === 1 ? trim(c, 0.8) : [0.16, 0.17, 0.2]), inside: CREAM, rail: WOOD, transomCol: trim(c, 0.85),
   });
   // Decked bow and stern hatches, the rower's seat, thwarts and oarlocks.
   for (const [u0, u1] of [[0.6, 0.96], [-0.56, -1]]) {

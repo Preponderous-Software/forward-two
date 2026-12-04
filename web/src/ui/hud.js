@@ -55,7 +55,7 @@ export class Hud {
     const g = this.game;
     if (a.startsWith("emote:")) { g.net?.emote(a.slice(6)); g.others?.selfEmote?.(a.slice(6)); return; }
     if (a === "camera") { g.freeCamera = !g.freeCamera; this.toast(g.freeCamera ? "Free camera: drag to look around." : "Camera follows the boat."); return; }
-    if (a === "interact") { (g.trails?.interact() || g.places?.interact() || g.races?.interact() || g.ashore?.interactBoat?.() || g.jobs?.interact()); return; }
+    if (a === "interact") { (g.trails?.interact() || g.places?.interact() || g.races?.interact() || g.expedition?.interactBoat?.() || g.ashore?.interactBoat?.() || g.jobs?.interact()); return; }
     if (a === "race") { g.races?.interact(); return; }
     const open = Object.entries(this.panels).find(([, p]) => p.isOpen && p.isOpen());
     if (open && (open[0] === a || a === "menu")) { open[1].close(); return; }
@@ -151,7 +151,7 @@ export class Hud {
     const cur = b.current, hit = cur && cur.hit;
     const where = g.places?.regionName?.(b.x, b.z) || (hit ? hit.river.name : g.world.lake.inside(b.x, b.z) ? "Mirror Lake" : "Open water");
     if (where !== this.whereText) { this.$("h-where").textContent = where; this.whereText = where; }
-    const sub = g.caller.rapid ? `${g.caller.rapid.name} · Class ${CLASS[g.caller.rapid.cls]}` : hit ? `${hit.river.name} · ${cur.cls ? "Class " + CLASS[cur.cls] : "flat water"}` : "";
+    const sub = g.tide?.hudSub?.() || (g.caller.rapid ? `${g.caller.rapid.name} · Class ${CLASS[g.caller.rapid.cls]}` : hit ? `${hit.river.name} · ${cur.cls ? "Class " + CLASS[cur.cls] : "flat water"}` : "");   // 0.5.0 coast: the tide on the sea
     if (sub !== this.subText) { this.$("h-sub").textContent = sub; this.subText = sub; }
     // Who's online.
     const net = g.net, on = net?.online ? `● ${net.players.size + 1} on the river` : "○ offline";
