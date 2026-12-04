@@ -65,7 +65,7 @@ export function dayTile(s, names = {}) {
 // rough water hatched, stops dotted and named, and (in the logbook) each day's
 // stretch in its own colour. river: {samples, length}; stops: [{id, name, s}];
 // days: [{from, to}] in metres; at: where the boat is now (metres) or null.
-const DAY_COLOURS = ["#ff9a3c", "#7fd8ff", "#9be7c4", "#ffd166", "#e59bff", "#ff7a7a"];
+const DAY_COLOURS = ["#ff9a3c", "#9be7c4", "#ffd166", "#e59bff", "#ff7a7a", "#c9a26a"];   // none of them the river's blue
 export function routeStrip(river, stops, { days = [], at = null, width = 640, label = true } = {}) {
   const W = width, H = label ? 92 : 44, L = river.length || 1, y0 = 26;
   const X = (s) => 14 + (s / L) * (W - 28);

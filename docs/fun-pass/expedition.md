@@ -125,3 +125,23 @@ round-tripping a run in progress through the real `Save`, and a damaged field.
   18 in-game hours of paddling, so a racer needs two days and an easy
   paddler (2.5 m/s, about 1.6 km a day from 09:00 to 20:00) three. Three
   days with no swims is still gold.
+
+## Stills
+
+`docs/playtests/0.5.0/expedition/` (tiny world, headless Chromium with
+SwiftShader, sim stepped by hand; the boat was placed by script, and the
+rank set to Deckhand from the console). Each name has a `-desktop` (1280×720)
+and a `-phone` (390×844, touch) still:
+
+- `notice`: the notice post at Tarn Hut with its label (3D).
+- `briefing`: the briefing card with the route strip, rules and a packed pack.
+- `river-hud` / `river`: on the Meadows with the day/food chip and the NEXT
+  line (page) and the 3D view.
+- `wild-fire`: a fire lit on a bank at dusk, the boat pulled in (3D).
+- `fire-card`: your fire's card (eat, cook, rest until morning).
+- `journal`: the journal's Expedition section mid-run.
+- `logbook`: the logbook at the sea: gold, two days, day tiles.
+
+Page stills swap the live WebGL canvas for a still of itself first
+(`page.screenshot` hung on the live canvas). The day colours on the route
+strip were changed after the stills (the second day is now green, not blue).
