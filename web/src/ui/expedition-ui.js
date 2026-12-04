@@ -134,8 +134,13 @@ export class ExpeditionUi {
     this.brief = new Briefing(this); this.fireCard = new WildFire(this); this.book = new Logbook(this);
     g.hud?.register?.("expedition", this.brief); g.hud?.register?.("expfire", this.fireCard); g.hud?.register?.("logbook", this.book);
     // Under the meters: the chip (day, food, stamina, pack) and the NEXT line for the stage.
-    root.insertAdjacentHTML("beforeend", `<div class="exp-hud" id="exp-hud"><button class="exp-chip" id="exp-chip" aria-label="Expedition: open the journal"></button><div class="exp-line" id="exp-line" aria-live="polite"></div></div>`);
-    this.hud = document.getElementById("exp-hud");
+    // Placed right after the meters, so every card and panel (added later) draws over it.
+    const hud = document.createElement("div");
+    hud.className = "exp-hud"; hud.id = "exp-hud";
+    hud.innerHTML = `<button class="exp-chip" id="exp-chip" aria-label="Expedition: open the journal"></button><div class="exp-line" id="exp-line" aria-live="polite"></div>`;
+    const meters = root.querySelector(".meters");
+    if (meters) meters.after(hud); else root.prepend(hud);
+    this.hud = hud;
     this.chip = document.getElementById("exp-chip");
     this.line = document.getElementById("exp-line");
     this.chip.onclick = () => g.hud.action("journal");
@@ -217,7 +222,7 @@ export class ExpeditionUi {
 }
 
 const CSS = `
-.exp-hud { position: absolute; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 150px); display: none; max-width: min(380px, calc(100vw - 32px)); }
+.exp-hud { position: absolute; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 160px); display: none; max-width: min(380px, calc(100vw - 32px)); }
 .exp-hud.on { display: grid; gap: 4px; justify-items: start; }
 .exp-line { color: #ffd166; font: 600 13px/1.3 var(--font); text-shadow: 0 1px 3px #000c; }
 .exp-line[hidden] { display: none; }
@@ -276,6 +281,7 @@ body.exp-on .ash-meal { top: calc(max(12px, env(safe-area-inset-top)) + 222px); 
   .exp-chip { gap: 5px; padding: 3px 9px; }
   .exp-bar { width: 26px; }
   .exp-days { grid-template-columns: 1fr 1fr; }
-  .exp-strip text { font-size: 18px; }
+  .exp-strip text:not(.end) { display: none; }   /* too tight to name every stop on a phone: the dots stay */
+  .exp-strip text.end { font-size: 20px; }
 }
 `;
