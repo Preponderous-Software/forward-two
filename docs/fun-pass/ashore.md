@@ -40,11 +40,14 @@ One new optional field, `ashore: { log, creel, pantry, meal, cooked, waters, ser
 
 ## Known gaps
 
-- No fishing from the boat (on-water play belongs to lane "river"). Bank fishing works on any shore, including the lake and the sea.
+- (0.4.0) Fishing from the boat: on calm water (class 0-1), hold the boat still for about a second and "Cast a line over the side" appears (E, the prompt button, or pad X). The boat anchors while you fish (strokes reel instead of paddling; S or Stop ends it, and the anchor comes up). A capsize ends the cast. Feat: Over the Side.
 - There is no lighting-a-fire step: camp fires already burn.
-- Fish cooked or given to cooks leave the creel. Nothing else spends fish yet, such as selling at Saltmouth.
+- (0.4.0) The fishmonger at Saltmouth: the Saltmouth fire card leads with the market. Every fish in the creel has a price (`fishPrice`: rarer and heavier is worth more; the boot fetches 1), one species a day is wanted and fetches double (`marketWants`), and "Sell the lot" sells the creel. Pay goes to the journal. Saved as optional `ashore.sold` and `ashore.takings` (0 when missing). Feat: Fishmonger (ten fish sold).
 - The fishing HUD and fire card are DOM. The walker has no casting pose (the rod and line are drawn as lines from the hand).
 
 ## Screenshots
+
+`docs/playtests/0.4.0/fish/`: boat-cast.jpg (casting over the side on Mirror Lake, small world), market-390.jpg (the Saltmouth market on a phone).
+
 
 `docs/playtests/0.3.0/ashore/`: forage.jpg, cast.jpg, bite.jpg, fight.jpg (3D, tiny world, 09:30), ui-fire-1280.jpg, ui-fire-390.jpg, ui-fight-1280.jpg, ui-bite-390.jpg, ui-log-1280.jpg (DOM-only harness). The 3D landed-card still timed out on the busy box, but the same run logged the dace landing in the creel.

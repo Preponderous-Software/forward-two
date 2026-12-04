@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 (2026-12-03)
+
+Fish for a living. 0.3.x saves load as they are; two new optional save fields.
+
+### Fish
+- The fishmonger at Saltmouth: sell your catch by the fire there. Rarer and
+  heavier fish fetch more, and one fish a day is wanted at double the price.
+- Fish from the boat: on calm water, hold still a moment and cast a line over
+  the side. The boat anchors while you fish.
+- Two new feats: Fishmonger (sell ten fish) and Over the Side (land a fish
+  from your boat).
+- New optional save fields `ashore.sold` and `ashore.takings`; older saves load
+  with 0.
+
 ## 0.3.1 (2026-12-03)
 
 Polish. No save changes.

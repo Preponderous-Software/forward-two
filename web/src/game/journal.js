@@ -35,10 +35,13 @@ export const FEATS = [
   { id: "pennant", name: "Flying Colours", text: "Earn a camp's pennant: three stars of goodwill.", icon: "pennant" },
   { id: "light-runner", name: "Light Runner", text: "Get lamp oil to Saltmouth Light before midnight.", icon: "lighthouse" },
   // 0.3.0 camp life (game/ashore.js; badge art in ui/fishart.js).
-  { id: "first-catch", name: "First Catch", text: "Land a fish from the bank.", icon: "rod" },
+  { id: "first-catch", name: "First Catch", text: "Land a fish.", icon: "rod" },
   { id: "camp-cook", name: "Camp Cook", text: "Cook a meal at a camp fire.", icon: "pot" },
   { id: "five-waters", name: "Five Waters", text: "Catch a fish in all three rivers, Mirror Lake and the sea.", icon: "fishes" },
   { id: "ironjaw", name: "Ironjaw", text: "Land the old pike of Mirror Lake.", icon: "ironjaw" },
+  // 0.4.0: the fishmonger and fishing from the boat.
+  { id: "fishmonger", name: "Fishmonger", text: "Sell ten fish at the Saltmouth market.", icon: "scales" },
+  { id: "boat-catch", name: "Over the Side", text: "Land a fish from your boat.", icon: "boatrod" },
 ];
 
 export class Journal {
