@@ -212,3 +212,14 @@ input[type=text] { font: 16px var(--font); padding: 10px 12px; border-radius: 10
   linear-gradient(160deg, rgba(13,27,36,.97), rgba(30,22,12,.97)); padding-bottom: clamp(70px, 14vw, 120px); }
 .title-card h1 { text-shadow: 0 3px 0 #0006, 0 0 30px #ff7a2f33; }
 .title-card .keys div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+/* 0.5.0: phones carry more in the header (party button, tide and cave line):
+   tighter buttons, and the line under the place name wraps to two lines
+   instead of hiding a cave's state behind an ellipsis. */
+@media (max-width: 560px) {
+  .hud-right { gap: 6px; }
+  .iconbtn { width: 34px; height: 34px; border-radius: 10px; }
+  .online-chip { font-size: 11px !important; padding: 4px 7px !important; }
+  .where-main { font-size: 16px; }
+  .where-sub { white-space: normal; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+  .meters { top: calc(max(12px, env(safe-area-inset-top)) + 74px); }
+}
