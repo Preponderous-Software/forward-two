@@ -13,8 +13,11 @@ step, no npm install for the game or the server. Read `README.md`,
   reproducible: an unchanged bridge rebuilds byte for byte. New bridge exports
   must be added to the export list in `tools/build-engine.sh`.
   `web/engine/strata-kit.js` is Strata's kit with one local fix: `kit.pan`
-  used a mirrored screen-right. Keep the fix when updating the kit until
-  Strata ships it.
+  used a mirrored screen-right. The fix is kept as
+  `web/strata-kit/patches/kit-pan-direction.patch`, which
+  `web/strata-kit/update.sh` applies after fetching the kit at
+  `web/strata-kit/PIN`; `tools/check-strata-web.sh` (CI) fails on any other
+  edit. Drop the patch once the pinned Strata release ships the fix.
 - Big static meshes are passed with a rebuild function (`bridge.mesh(m, rebuild)`),
   so the engine keeps no copy of them; after a lost WebGL context
   `game.onRestore()` rebuilds them (the forest from the seed, in the world worker).
