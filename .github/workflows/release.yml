@@ -1,0 +1,49 @@
+# Builds the release downloads for a version tag and attaches them to the
+# GitHub release: forward-two-X.Y.Z-web.zip and forward-two-X.Y.Z-server.tar.gz,
+# each with a .sha256 sidecar, and SHA256SUMS (tools/build-release.sh; the
+# same shape as every release since 0.1.0, plus the sidecars).
+#
+# - push of a tag X.Y.Z: build, check, create the release if it does not
+#   exist yet, upload the assets (--clobber).
+# - workflow_dispatch with a tag: the same, for that existing tag.
+# - workflow_dispatch with no tag: a dry run at the selected commit (build and
+#   check only; the zip is kept as a workflow artifact, nothing is attached).
+# - pull_request touching this file, the build script or package.json: a dry run.
+#
+# The job lives in the shared workflow Preponderous-Software/game-workflows
+# (static-game-release.yml).
+#
+# The arcade deploy is separate (ci.yml deploys every push to main).
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (X.Y.Z). Leave empty for a dry run."
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/build-release.sh
+      - package.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: Preponderous-Software/game-workflows/.github/workflows/static-game-release.yml@v1
+    with:
+      slug: forward-two
+      title: Forward Two
+      tag: ${{ inputs.tag }}
