@@ -9,8 +9,8 @@
 // free text from players, no IP address (the relay never stores one).
 
 // The game's version. tests/insight.test.js checks it matches package.json.
-// Written as `const VERSION` so quartermaster's release bump moves it together
-// with package.json (it rewrites exactly one `const VERSION = "…"` per file).
+// Held in the VERSION constant below so quartermaster's release bump moves it
+// together with package.json (the bump needs exactly one such line per file).
 const VERSION = "0.5.0";
 export const GAME_VERSION = VERSION;
 
