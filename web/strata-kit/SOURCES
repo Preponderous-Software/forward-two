@@ -1,0 +1,8 @@
+# Where each vendored Strata web file comes from; web/strata-kit/update.sh
+# fetches them, tools/check-strata-web.sh checks them.
+# <path from repo root>              <source: strata:<path> at PIN, or <owner>/<repo>@<sha>:<path>>
+web/engine/strata-loader.js          strata:web/kit/strata-loader.js
+web/engine/strata-kit.js             strata:web/kit/strata-kit.js
+# patches/kit-pan-direction.patch keeps Forward Two's kit.pan fix (screen-right
+# was mirrored); Strata main has the same fix (strata#122, after v0.12.1), so
+# drop the patch when the pin moves to a release that carries it.
