@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The loading screen shows its river backdrop: the picture it asked for
+  (`media/poster.jpg`) was never in the game's files.
+
 ## 0.5.0 (2026-12-04)
 
 A big one: spend your fish money on tackle, paddle the whole river as an
