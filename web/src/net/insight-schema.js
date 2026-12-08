@@ -11,7 +11,7 @@
 // The game's version. tests/insight.test.js checks it matches package.json.
 // Held in the VERSION constant below so quartermaster's release bump moves it
 // together with package.json (the bump needs exactly one such line per file).
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 export const GAME_VERSION = VERSION;
 
 // Not /api/events: EasyPrivacy carries `/api/events|$ping,~third-party`, and
