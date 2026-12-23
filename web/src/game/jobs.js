@@ -7,6 +7,7 @@
 // no `kind` and is a delivery.
 import { mulberry32 } from "../world/rng.js";
 import { POINT_SOFT } from "../render/bridge.js";
+import { reached } from "./reached.js";
 
 const GOODS = [
   { name: "mail sacks", fragile: false }, { name: "fresh bread", fragile: false }, { name: "lantern oil", fragile: true },
@@ -166,6 +167,7 @@ export class Jobs {
     const what = a.kind === "passenger" ? `${a.good} dropped at ${a.toName}` : a.kind === "survey" ? `sketch of ${a.toName} delivered` : `${a.good} delivered to ${a.toName}`;
     g.journal.earn(pay, `${what}${late ? " (late)" : ""}`);
     g.journal.deliveries++;
+    if (g.journal.deliveries === 1) reached("first-delivery");
     if (g.journal.deliveries >= 5) g.journal.feat("courier");
     if (!late) {
       if (a.fragile && a.value >= a.pay && !a.shuttled) g.journal.feat("gentle");
