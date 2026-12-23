@@ -1,6 +1,7 @@
 // The River Journal: places found, feats done, pay earned, and the map's
 // explored cells. Saved through Save.
 import { seaAt } from "../world/coast.js";
+import { reached } from "./reached.js";
 export const FEATS = [
   { id: "first-rapid", name: "First Rapid", text: "Run any rapid.", icon: "wave" },
   { id: "clean-line", name: "Clean Line", text: "Run a class III+ rapid with no misses.", icon: "line" },
@@ -88,6 +89,7 @@ export class Journal {
   discover(p) {
     if (this.found.has(p.id)) return;
     this.found.add(p.id);
+    if (p.id === "lighthouse") reached("reached-saltmouth");
     const g = this.game;
     g.hud.discovery(p);
     this.earn(p.kind ? 15 : 10, null);
@@ -103,6 +105,8 @@ export class Journal {
   feat(id) {
     if (this.feats.has(id)) return;
     this.feats.add(id);
+    if (id === "first-rapid") reached("first-rapid");
+    if (id === "lightkeeper") reached("light-restored");
     const f = FEATS.find((x) => x.id === id);
     if (f) { this.game.hud.featCard(f); this.earn(25, null); this.game.audio?.bark?.("clean"); }
     this.game.save?.soon();

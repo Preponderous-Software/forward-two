@@ -5,6 +5,7 @@
 import { personMesh, legMesh, boatMatrix } from "../render/boats.js";
 import { heightAt, waterAt } from "../world/terrain.js";
 import { clamp, lerp } from "../world/noise.js";
+import { reached } from "./reached.js";
 
 const WALK = 3.0, RUN = 6.0, KNEE = 0.45, STEP_UP = 0.9;
 
@@ -41,6 +42,7 @@ export class Walker {
     this.x = x; this.z = z; this.y = heightAt(g.world, x, z); this.vx = this.vz = 0;
     this.heading = c.yaw + Math.PI;        // inland
     this.camp = c; this.active = true;
+    reached("went-ashore");
     this.setVisible(true);
     g.caller.reset();
     // Look over the walker's shoulder, inland. Set once; never turned again.

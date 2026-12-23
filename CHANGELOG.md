@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The page announces five play milestones (`arcade:reached` events) for the
+  arcade to count: first rapid, first time ashore, first delivery, reaching
+  Saltmouth Light and restoring it. Play and saves are unchanged.
 - The loading screen shows its river backdrop: the picture it asked for
   (`media/poster.jpg`) was never in the game's files.
 
